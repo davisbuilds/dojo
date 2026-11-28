@@ -19,8 +19,25 @@ command=$(echo "$input" | jq -r '.tool_input.command // empty' 2>/dev/null) || e
 warnings=""
 
 # WHY: single-quoted text is never expanded and is usually a search pattern, so
-# scanning it warned about patterns that merely mention a trap.
-unquoted=$(printf '%s' "$command" | sed "s/'[^']*'/''/g" 2>/dev/null) || unquoted="$command"
+# scanning it warned about patterns that merely mention a trap. An apostrophe in
+# double quotes or a heredoc is not a delimiter, and single-quote state resets
+# per line so a misread quote can hide at most the rest of its own line.
+unquoted=$(printf '%s\n' "$command" | awk '
+{
+  out = ""; sq = 0; esc = 0; n = length($0)
+  for (i = 1; i <= n; i++) {
+    c = substr($0, i, 1)
+    if (sq) { if (c == "\047") { sq = 0; out = out "\047\047" }; continue }
+    if (esc) { out = out c; esc = 0; continue }
+    if (c == "\\") { out = out c; esc = 1; continue }
+    if (c == "\"") { dq = !dq; out = out c; continue }
+    if (c == "\047" && !dq) { sq = 1; continue }
+    out = out c
+  }
+  if (sq) out = out "\047\047"
+  print out
+}' 2>/dev/null) || unquoted="$command"
+[[ -n "$unquoted" ]] || unquoted="$command"
 
 add_warning() {
   if [[ -n "$warnings" ]]; then

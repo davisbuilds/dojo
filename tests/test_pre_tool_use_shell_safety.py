@@ -209,3 +209,16 @@ def test_does_not_warn_on_safe_colon_forms(command: str) -> None:
 def test_does_not_warn_on_rg_flag_text_inside_single_quotes() -> None:
     """A search pattern that mentions the trap is not an rg invocation."""
     assert warnings_of(run("grep -n -iE 'trap|rg -r|word-split' AGENTS.md")) == ""
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "printf '%s\\n' \"don't\"; rg -rn 'TODO' .",
+        "echo \"it's here\" && grep -rn foo --include=*.ts .",
+        "cat <<'EOF'\nIt's a note\nEOF\nrg -rn foo",
+        "echo 'it'\\''s'; git show $rev:tests/a.py",
+    ],
+)
+def test_apostrophes_do_not_hide_later_commands(command: str) -> None:
+    assert warnings_of(run(command)) != ""
