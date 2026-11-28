@@ -144,3 +144,109 @@ def test_warns_when_multiword_loop_item_is_used_unquoted() -> None:
 )
 def test_does_not_warn_on_safe_multiword_forms(command: str) -> None:
     assert warnings_of(run(command)) == ""
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "grep -rn foo --include=*.ts src",
+        "grep -rn foo src --include=*.{ts,tsx}",
+        "grep -rln x . --exclude=*.min.js",
+        "grep -r --include=*.py -n foo .",
+        "grep -rn foo . --exclude-dir=node_*",
+        "cd src && grep -rn foo --include=*.ts . | head",
+    ],
+)
+def test_warns_on_unquoted_include_glob(command: str) -> None:
+    assert "no matches found" in warnings_of(run(command))
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "grep -rn foo --include='*.ts' src",
+        'grep -rn foo --include="*.ts" src',
+        r"grep -rn foo --include=\*.ts src",
+        "grep -rn foo --include=main.ts src",
+        "rg -n foo -g '*.ts'",
+        "echo 'use --include=*.ts here'",
+    ],
+)
+def test_does_not_warn_on_quoted_include_glob(command: str) -> None:
+    assert warnings_of(run(command)) == ""
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git show $rev:tests/a.py",
+        'git show "$sha:scripts/x.sh"',
+        "git cat-file -p $R:hooks/pre-commit",
+        'for c in a b; do echo "$c: $(git show $c:lib/x.ts | wc -l)"; done',
+    ],
+)
+def test_warns_on_colon_modifier_after_bare_variable(command: str) -> None:
+    assert "modifier" in warnings_of(run(command))
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git show ${rev}:tests/a.py",
+        'git show "$rev":tests/a.py',
+        'git show "${sha}:scripts/x.sh"',
+        "export PATH=$PATH:/opt/bin",
+        'curl "http://$host:8080/health"',
+        "echo '$rev:tests'",
+        r"echo \$rev:tests",
+        'scp a.txt "mac-mini:$dir/"',
+    ],
+)
+def test_does_not_warn_on_safe_colon_forms(command: str) -> None:
+    assert warnings_of(run(command)) == ""
+
+
+def test_does_not_warn_on_rg_flag_text_inside_single_quotes() -> None:
+    """A search pattern that mentions the trap is not an rg invocation."""
+    assert warnings_of(run("grep -n -iE 'trap|rg -r|word-split' AGENTS.md")) == ""
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "printf '%s\\n' \"don't\"; rg -rn 'TODO' .",
+        "echo \"it's here\" && grep -rn foo --include=*.ts .",
+        "cat <<'EOF'\nIt's a note\nEOF\nrg -rn foo",
+        "echo 'it'\\''s'; git show $rev:tests/a.py",
+    ],
+)
+def test_apostrophes_do_not_hide_later_commands(command: str) -> None:
+    assert warnings_of(run(command)) != ""
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        'echo "Use --include=*.ts when searching"',
+        'gh pr comment 1 --body "Quote it: grep -r --include=*.ts"',
+    ],
+)
+def test_does_not_warn_on_include_glob_inside_double_quotes(command: str) -> None:
+    assert warnings_of(run(command)) == ""
+
+
+def test_still_warns_on_include_glob_after_a_double_quoted_pattern() -> None:
+    assert "no matches found" in warnings_of(run('grep -rn "a b" --include=*.ts .'))
+
+
+def test_still_warns_on_colon_modifier_inside_double_quotes() -> None:
+    assert "modifier" in warnings_of(run('echo "see $rev:tests/a.py"'))
+
+
+def test_warns_on_include_glob_in_command_substitution_inside_double_quotes() -> None:
+    command = 'echo "count: $(grep -rn --include=*.go foo . | wc -l)"'
+    assert "no matches found" in warnings_of(run(command))
+
+
+def test_single_quotes_inside_command_substitution_are_still_stripped() -> None:
+    assert warnings_of(run("echo \"$(grep -c 'rg -rn' notes.md)\"")) == ""
