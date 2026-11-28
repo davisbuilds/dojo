@@ -18,6 +18,10 @@ command=$(echo "$input" | jq -r '.tool_input.command // empty' 2>/dev/null) || e
 
 warnings=""
 
+# WHY: single-quoted text is never expanded and is usually a search pattern, so
+# scanning it warned about patterns that merely mention a trap.
+unquoted=$(printf '%s' "$command" | sed "s/'[^']*'/''/g" 2>/dev/null) || unquoted="$command"
+
 add_warning() {
   if [[ -n "$warnings" ]]; then
     warnings="$warnings
@@ -36,7 +40,7 @@ fi
 # contains one of those before the flag is the cheaper error for a warning.
 rg_replace_re='(^|[[:space:]|;&(])rg[[:space:]]([^|;&'$'\n'']*[[:space:]])?-[A-Za-qs-z]*r[A-Za-z]*([[:space:]|;&)]|$)'
 if [[ ! "$command" =~ --replace ]]; then
-  if [[ "$command" =~ $rg_replace_re ]]; then
+  if [[ "$unquoted" =~ $rg_replace_re ]]; then
     add_warning "rg -r is --replace, not recursive. ripgrep is already recursive; -r rewrites every match so the output reads like real hits and is not. The line-number flag is -n alone."
   fi
 fi
@@ -50,6 +54,16 @@ if [[ "$command" =~ for[[:space:]]+([A-Za-z_][A-Za-z0-9_]*)[[:space:]]+in[[:spac
   if [[ "$command" =~ [[:space:]]\$\{?"$loop_var"\}?([[:space:]]|\;|$) ]]; then
     add_warning "The loop item is a multi-word string, and \$$loop_var is used unquoted. zsh passes it as ONE argument, so a command like 'python3 \$$loop_var' tries to exec a file whose name contains spaces. Pass argv instead: run() { \"\$@\"; }."
   fi
+fi
+
+include_glob_re='(^|[[:space:]])--(include|exclude|exclude-dir)=[^[:space:]"\\]*[*?[]'
+if [[ "$unquoted" =~ $include_glob_re ]]; then
+  add_warning "zsh expands an unquoted --include=*.ts as a filename glob before grep runs. With no match it prints 'no matches found' and skips that whole command while the rest of a ; chain still runs, so the output looks complete; 2>/dev/null and || true do not catch it. Quote the glob: --include='*.ts', or use rg -g '*.ts'."
+fi
+
+colon_modifier_re='(^|[^\\$])\$[A-Za-z_][A-Za-z0-9_]*:[a-zAPQ]'
+if [[ "$unquoted" =~ $colon_modifier_re ]]; then
+  add_warning "In zsh, \$name: followed by a letter applies a modifier instead of a separator: git show \$rev:tests/a.py asks for <rev>ests/a.py, and :h, :s, :l, :e, :c and :a rewrite the value too. Brace the name: \"\${rev}:tests/a.py\"."
 fi
 
 if [[ "$command" =~ (^|[[:space:]\;])(path|cdpath|fpath|manpath)= ]]; then
