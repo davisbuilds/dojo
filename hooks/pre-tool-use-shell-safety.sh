@@ -22,22 +22,34 @@ warnings=""
 # scanning it warned about patterns that merely mention a trap. An apostrophe in
 # double quotes or a heredoc is not a delimiter, and single-quote state resets
 # per line so a misread quote can hide at most the rest of its own line.
-unquoted=$(printf '%s\n' "$command" | awk '
+strip_quoted() {
+  printf '%s\n' "$command" | awk -v drop_dq="$1" '
 {
   out = ""; sq = 0; esc = 0; n = length($0)
   for (i = 1; i <= n; i++) {
     c = substr($0, i, 1)
     if (sq) { if (c == "\047") { sq = 0; out = out "\047\047" }; continue }
-    if (esc) { out = out c; esc = 0; continue }
-    if (c == "\\") { out = out c; esc = 1; continue }
+    if (esc) { if (!(drop_dq && dq)) out = out c; esc = 0; continue }
+    if (c == "\\") { if (!(drop_dq && dq)) out = out c; esc = 1; continue }
     if (c == "\"") { dq = !dq; out = out c; continue }
-    if (c == "\047" && !dq) { sq = 1; continue }
+    if (c == "$" && substr($0, i + 1, 1) == "(") {
+      depth++; outer[depth] = dq; parens[depth] = 1; dq = 0
+      out = out "$("; i++; continue
+    }
+    if (dq) { if (!drop_dq) out = out c; continue }
+    if (c == "\047") { sq = 1; continue }
+    if (depth && c == "(") parens[depth]++
+    if (depth && c == ")" && --parens[depth] == 0) { dq = outer[depth]; depth-- }
     out = out c
   }
   if (sq) out = out "\047\047"
   print out
-}' 2>/dev/null) || unquoted="$command"
+}' 2>/dev/null
+}
+unquoted=$(strip_quoted 0) || unquoted="$command"
 [[ -n "$unquoted" ]] || unquoted="$command"
+unexpanded=$(strip_quoted 1) || unexpanded="$unquoted"
+[[ -n "$unexpanded" ]] || unexpanded="$unquoted"
 
 add_warning() {
   if [[ -n "$warnings" ]]; then
@@ -74,7 +86,7 @@ if [[ "$command" =~ for[[:space:]]+([A-Za-z_][A-Za-z0-9_]*)[[:space:]]+in[[:spac
 fi
 
 include_glob_re='(^|[[:space:]])--(include|exclude|exclude-dir)=[^[:space:]"\\]*[*?[]'
-if [[ "$unquoted" =~ $include_glob_re ]]; then
+if [[ "$unexpanded" =~ $include_glob_re ]]; then
   add_warning "zsh expands an unquoted --include=*.ts as a filename glob before grep runs. With no match it prints 'no matches found' and skips that whole command while the rest of a ; chain still runs, so the output looks complete; 2>/dev/null and || true do not catch it. Quote the glob: --include='*.ts', or use rg -g '*.ts'."
 fi
 

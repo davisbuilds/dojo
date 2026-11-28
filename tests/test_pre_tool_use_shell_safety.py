@@ -222,3 +222,31 @@ def test_does_not_warn_on_rg_flag_text_inside_single_quotes() -> None:
 )
 def test_apostrophes_do_not_hide_later_commands(command: str) -> None:
     assert warnings_of(run(command)) != ""
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        'echo "Use --include=*.ts when searching"',
+        'gh pr comment 1 --body "Quote it: grep -r --include=*.ts"',
+    ],
+)
+def test_does_not_warn_on_include_glob_inside_double_quotes(command: str) -> None:
+    assert warnings_of(run(command)) == ""
+
+
+def test_still_warns_on_include_glob_after_a_double_quoted_pattern() -> None:
+    assert "no matches found" in warnings_of(run('grep -rn "a b" --include=*.ts .'))
+
+
+def test_still_warns_on_colon_modifier_inside_double_quotes() -> None:
+    assert "modifier" in warnings_of(run('echo "see $rev:tests/a.py"'))
+
+
+def test_warns_on_include_glob_in_command_substitution_inside_double_quotes() -> None:
+    command = 'echo "count: $(grep -rn --include=*.go foo . | wc -l)"'
+    assert "no matches found" in warnings_of(run(command))
+
+
+def test_single_quotes_inside_command_substitution_are_still_stripped() -> None:
+    assert warnings_of(run("echo \"$(grep -c 'rg -rn' notes.md)\"")) == ""
