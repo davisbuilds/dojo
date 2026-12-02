@@ -54,6 +54,7 @@ LOADED_RE = re.compile(r"Loaded (\d+) unique skills \((.*?)\)")
 SENDING_RE = re.compile(r"Sending (\d+) skills via attachment")
 BUDGET_RE = re.compile(r"Skill listing over budget: (\d+) skills, (\d+) chars > (\d+) budget")
 SOURCES_RE = re.compile(r"Loading skills from: (.*)")
+BUNDLED_RE = re.compile(r"getSkills returning: .*?\b(\d+) bundled skills")
 # WHY: a name may contain colons (plugin skills list as `namespace:name`), so
 # the separator is a colon followed by a space. A `[^:]+?` name once dropped
 # every namespaced entry in the live fixture.
@@ -98,6 +99,7 @@ class DebugResult:
     # ``sent``-versus-``loaded`` distinction stays testable on over-budget
     # captures; a disagreement is a harness change worth reporting.
     warned_skills: int | None = None
+    bundled_skills: int | None = None
     fingerprint: dict = field(default_factory=dict)
 
     @property
@@ -153,6 +155,8 @@ def parse_debug(text: str) -> DebugResult:
         result.sent = int(match.group(1))
     if match := SOURCES_RE.search(text):
         result.sources = match.group(1).strip()
+    if match := BUNDLED_RE.search(text):
+        result.bundled_skills = int(match.group(1))
     if match := BUDGET_RE.search(text):
         result.warned_skills = int(match.group(1))
         result.demand_chars = int(match.group(2))

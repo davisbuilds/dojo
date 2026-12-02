@@ -231,12 +231,32 @@ def test_the_third_root_has_no_live_consumer(codex_policy, tmp_path):
     assert all(e.scope != "project" for e in observation.entries)
 
 
-def test_claude_listing_count_is_sent_not_loaded(claude_1m):
-    """94 loaded, 75 sent. Using `loaded` restates the filesystem error."""
+def claude_capture(tmp_path: Path, unresolved: int) -> probe_claude.RequestResult:
+    """Classify the real capture against a user root that hides `unresolved` listed names.
+
+    The capture's own roots are gone, and the host's live roots differ by machine and
+    month, so a test that reads them asserts about the host rather than the code.
+    """
     body = json.loads((FIXTURES / "claude-request-dojo-2026-08-02.json").read_text())
-    result = probe_claude.classify(probe_claude.parse_request(body), SKILLS,
-                                   REPO_ROOT / ".claude" / "skills")
-    debug = probe_claude.parse_debug((FIXTURES / "claude-debug-dojo-2026-08-02.txt").read_text())
+    request = probe_claude.parse_request(body)
+    names = sorted(e.name for e in request.entries if not e.is_namespaced)
+    user = tmp_path / "user-skills"
+    user.mkdir(parents=True)
+    for name in names[unresolved:]:
+        (user / name).mkdir()
+    result = probe_claude.classify(request, SKILLS, None, user)
+    assert sum(e.origin == "unresolved" for e in result.entries) == unresolved
+    return result
+
+
+def real_claude_debug() -> probe_claude.DebugResult:
+    return probe_claude.parse_debug((FIXTURES / "claude-debug-dojo-2026-08-02.txt").read_text())
+
+
+def test_claude_listing_count_is_sent_not_loaded(claude_1m, tmp_path):
+    """94 loaded, 75 sent. Using `loaded` restates the filesystem error."""
+    result = claude_capture(tmp_path, unresolved=0)
+    debug = real_claude_debug()
 
     observation = observe_claude(result, debug, claude_1m, SKILLS)
     assert len(observation.entries) == debug.sent
@@ -253,6 +273,31 @@ def test_a_sent_count_mismatch_is_reported_not_reconciled(claude_1m):
 
     observation = observe_claude(result, debug, claude_1m, SKILLS)
     assert any("999" in u for u in observation.unsupported)
+
+
+@pytest.mark.parametrize("unresolved", [0, 10, 35])
+def test_unresolved_within_the_bundled_count_is_not_reported(claude_1m, tmp_path, unresolved):
+    """Not every bundled skill is listed, so fewer unresolved entries than bundled is normal."""
+    observation = observe_claude(claude_capture(tmp_path, unresolved), real_claude_debug(),
+                                 claude_1m, SKILLS)
+    assert observation.unsupported == []
+
+
+def test_unresolved_beyond_the_bundled_count_is_reported(claude_1m, tmp_path):
+    """More unresolved entries than bundled skills means some are neither, yet all go uncharged."""
+    observation = observe_claude(claude_capture(tmp_path, 36), real_claude_debug(),
+                                 claude_1m, SKILLS)
+    assert any("36 unresolved" in u and "35 bundled" in u for u in observation.unsupported)
+
+
+def test_a_missing_bundled_count_is_unknown_not_reconciled(claude_1m, tmp_path):
+    """Without the count there is nothing to compare, so no note either way."""
+    debug = real_claude_debug()
+    debug.bundled_skills = None
+    for case, candidate in enumerate((debug, None)):
+        observation = observe_claude(claude_capture(tmp_path / f"case-{case}", 69),
+                                     candidate, claude_1m, SKILLS)
+        assert observation.unsupported == []
 
 
 def test_a_policy_for_the_wrong_harness_is_refused(claude_1m):

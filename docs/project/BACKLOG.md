@@ -212,17 +212,3 @@ Fix simple, quick, or blocking issues inline when within the active task's scope
   output, the pinned model) rather than their descriptions, and declare the pair
   only if the bundled path covers them; the `local-review` pair needs a
   maintainer decision because `local-review` is a `core` member.
-
-### Reconcile Claude Code `unresolved` origins against the probe's source counts
-
-- **What**: `scripts/profiles/probe_claude.py` (`classify` origin assignment)
-  labels any listed entry it finds in no inspectable root `unresolved`, and
-  `scripts/profiles/observe.py` (`observe_claude`) exempts `unresolved` entries
-  alongside `harness-bundled` ones. A comment deferred reconciling that bucket
-  against the per-source counts in the debug log's `Loading skills from` line
-  to a later plan task, which never shipped (checked 2026-11-22).
-- **Why or evidence**: bundled skills ship inside the binary and land in this
-  bucket, but so would anything else the probe cannot see; while it is exempt,
-  an unseen non-bundled entry is never charged or reported.
-- **Next**: compare the bucket's size with the bundled count that line
-  reports, and mark the observation unsupported when they disagree.

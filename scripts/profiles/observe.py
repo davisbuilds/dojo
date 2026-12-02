@@ -262,6 +262,13 @@ def observe_claude(result, debug, policy: Policy, skills_root: Path) -> Observat
         observation.unsupported.append(
             f"debug reports {debug.sent} sent but {len(observation.entries)} entries parsed"
         )
+    unresolved = sum(1 for e in observation.entries if e.origin == "unresolved")
+    bundled = debug.bundled_skills if debug is not None else None
+    if bundled is not None and unresolved > bundled:
+        observation.unsupported.append(
+            f"{unresolved} unresolved entries exceed the {bundled} bundled skills the debug "
+            "log reports; at least one listed skill is neither bundled nor attributed"
+        )
     if debug is not None:
         observation.warning = "over budget" if debug.over_budget else None
     return observation
