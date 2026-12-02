@@ -328,6 +328,17 @@ def test_a_perturbed_fingerprint_marks_dependent_evidence_stale():
     assert "model" in probe_codex.is_stale(recorded, {**recorded, "model": "gpt-5.4"})
 
 
+def test_parse_debug_reads_the_bundled_skill_count(claude_debug):
+    """The bundled count rides the `getSkills returning` line, not `Loading skills from`."""
+    assert claude_debug.bundled_skills == 35
+
+
+def test_a_capture_without_the_getskills_line_has_no_bundled_count():
+    text = (FIXTURES / "claude-debug-dojo-2026-08-02.txt").read_text()
+    stripped = "\n".join(line for line in text.splitlines() if "getSkills returning" not in line)
+    assert probe_claude.parse_debug(stripped).bundled_skills is None
+
+
 def test_claude_fingerprint_records_the_model():
     """Claude Code's budget moves with the context window, so the model is policy."""
     assert probe_claude.fingerprint("haiku")["model"] == "haiku"
