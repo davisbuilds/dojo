@@ -187,20 +187,6 @@ Fix simple, quick, or blocking issues inline when within the active task's scope
   reading `profiles/harness-equivalences.yaml` when the canonical repo is Dojo or
   through a repeatable flag; until then, review dry runs for this skill.
 
-### Scan-timeout test races scanner startup under load
-- **What**: `tests/test_audit_skill.py::test_scan_timeout_stops_scanner_and_its_child`
-  gives `run_scan` a 1 s timeout, in which `scan.sh` must start a fake Python
-  engine that writes its PID file. When startup is slower than that, the
-  "Scanner never started" assertion fails without any cleanup defect.
-- **Why or evidence**: failed once in a full `scripts/check` run on 2026-10-15
-  (MacBook, Python 3.12), then passed in isolation five times and in two further
-  full runs. The last 100 `skill-contract-pilot.yml` runs (2026-10-20 to
-  2026-11-20) had no failures. The fake engine spawns its sleeping child before
-  writing the PID file, because the file records both PIDs.
-- **Next**: shorten the work before the PID write (for example, start the child
-  with a cheaper command than a second Python interpreter), or raise the timeout
-  enough to cover cold interpreter startup; revisit if it fails in CI.
-
 ### Revalidate earlier catalog improvement candidates before selecting work
 
 - **What**: the March 2026 roadmap proposed sharing image-provider plumbing,

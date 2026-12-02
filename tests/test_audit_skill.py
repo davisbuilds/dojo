@@ -5,6 +5,7 @@ import os
 import signal
 import time
 from pathlib import Path
+import shlex
 import subprocess
 import shutil
 import pytest
@@ -134,12 +135,9 @@ def test_scan_timeout_stops_scanner_and_its_child(tmp_path, monkeypatch):
     pid_file = tmp_path / 'scanner-pids.json'
     engine = tmp_path / 'semgrep'
     engine.write_text(
-        '#!/usr/bin/env python3\nimport json, os, signal, subprocess, sys, time\n'
-        'from pathlib import Path\n'
-        'signal.signal(signal.SIGTERM, signal.SIG_IGN)\n'
-        'child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])\n'
-        f'Path({str(pid_file)!r}).write_text(json.dumps([os.getpid(), child.pid]))\n'
-        'time.sleep(60)\n')
+        "#!/bin/sh\ntrap '' TERM\nsleep 60 &\n"
+        f"printf '[%s, %s]' \"$$\" \"$!\" > {shlex.quote(str(pid_file))}\n"
+        'wait\n')
     engine.chmod(0o755)
     monkeypatch.setenv('PATH', str(tmp_path) + os.pathsep + os.environ['PATH'])
     target = tmp_path / 'target.py'
