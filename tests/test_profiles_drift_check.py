@@ -871,6 +871,34 @@ def test_surface_flag_is_repeatable_on_the_command_line(tmp_path, capsys, monkey
     assert "Codex Desktop" in capsys.readouterr().out
 
 
+def test_default_baseline_upgrade_preserves_the_rollback_file(tmp_path, monkeypatch):
+    import profiles.drift_check as dc
+
+    root = _sessions_dir(tmp_path, "codex-tui")
+    monkeypatch.setattr(rc, "default_sessions_root", lambda: root)
+    observation = rc.read_rollout(next(root.rglob("*.jsonl")))
+    current = Baseline.from_observation(observation)
+    legacy_path = tmp_path / ".dojo-profile-baseline.json"
+    current_path = tmp_path / ".dojo-profile-baseline-v2.json"
+    monkeypatch.setattr(dc, "DEFAULT_BASELINE", current_path)
+    legacy = dataclasses.asdict(current)
+    legacy.pop("catalog_kind")
+    legacy["observed_at"] = _stamp(days_ago=1)
+    legacy_path.write_text(json.dumps({observation.meta.cwd: legacy}))
+    original = legacy_path.read_bytes()
+
+    assert dc.main([]) == EXIT_CLEAN
+    assert not current_path.exists()
+
+    assert dc.main(["--update"]) == EXIT_CLEAN
+    assert dc.load_store(current_path) == {observation.meta.cwd: current}
+    assert legacy_path.read_bytes() == original
+
+    legacy["entry_ids"] += ["uncontrolled:legacy-only"]
+    legacy_path.write_text(json.dumps({observation.meta.cwd: legacy}))
+    assert dc.main([]) == EXIT_CLEAN
+
+
 def test_the_newest_session_wins_across_selected_surfaces(tmp_path):
     """A machine used from both surfaces is watched through whichever ran last."""
     root = _sessions_dir(tmp_path, "codex-tui")
