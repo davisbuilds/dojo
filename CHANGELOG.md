@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.3.1](https://github.com/davisbuilds/dojo/compare/dojo-cli-v0.3.0...dojo-cli-v0.3.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **catalog:** let independent skill bumps merge cleanly ([6305dd0](https://github.com/davisbuilds/dojo/commit/6305dd0d872dfd019e863cad8ea3ce6d366dc2e0))
+* **catalog:** let independent skill bumps merge cleanly ([#158](https://github.com/davisbuilds/dojo/issues/158)) ([e8e42ae](https://github.com/davisbuilds/dojo/commit/e8e42aeb1bb155bc0b4c99cd900d2d6556b46bcc))
+* **hooks:** keep apostrophes from hiding later commands ([9c326bd](https://github.com/davisbuilds/dojo/commit/9c326bd210a4fd4583fce8cdc44a2a079ce74e70))
+* **hooks:** skip include globs that zsh cannot expand ([d45dfbc](https://github.com/davisbuilds/dojo/commit/d45dfbc3576e32cecb3d1f5f92fe4144e5511d63))
+* **hooks:** warn on unquoted include globs and zsh colon modifiers ([0c8650c](https://github.com/davisbuilds/dojo/commit/0c8650c34901ad49de612fb48ee1539141e191e8))
+* **hooks:** warn on unquoted include globs and zsh colon modifiers ([#161](https://github.com/davisbuilds/dojo/issues/161)) ([5a3eb52](https://github.com/davisbuilds/dojo/commit/5a3eb52b6dadc637b856bb5aa6df683eb8278904))
+* **profiles:** collect current Codex catalogs without stale fallback ([9edd536](https://github.com/davisbuilds/dojo/commit/9edd536fc558f0321eb6f867132c9d291cadf2d7))
+* **profiles:** collect current Codex catalogs without stale fallback ([#160](https://github.com/davisbuilds/dojo/issues/160)) ([e8daa28](https://github.com/davisbuilds/dojo/commit/e8daa2839ab7cc1a2b74bf6905bcbac803452838))
+* **profiles:** preserve drift baseline across rollback ([3af92ea](https://github.com/davisbuilds/dojo/commit/3af92ea37eb0ca42ce793295cf02b64ac6a69d6b))
+* **profiles:** preserve drift baseline across rollback ([#165](https://github.com/davisbuilds/dojo/issues/165)) ([1d3d721](https://github.com/davisbuilds/dojo/commit/1d3d7210a58547aebca4ad3376d0c5365988eb7a))
+* **profiles:** report Claude unresolved entries beyond the bundled count ([518a970](https://github.com/davisbuilds/dojo/commit/518a9701c226ffc8f2fd672961a4db98253bb81c))
+* **profiles:** report Claude unresolved entries beyond the bundled count ([#163](https://github.com/davisbuilds/dojo/issues/163)) ([c6edebf](https://github.com/davisbuilds/dojo/commit/c6edebf6bfa5a417578a80e234bafa6193171cac))
+
 ## [0.3.0](https://github.com/davisbuilds/dojo/compare/dojo-cli-v0.2.0...dojo-cli-v0.3.0) (2026-11-26)
 
 
