@@ -57,7 +57,7 @@ from profiles import rollout_codex as rc  # noqa: E402
 
 # WHY: outside the repository, because a baseline records absolute paths and
 # installed membership for one machine, and this repository is public.
-DEFAULT_BASELINE = Path.home() / ".agents" / ".dojo-profile-baseline.json"
+DEFAULT_BASELINE = Path.home() / ".agents" / ".dojo-profile-baseline-v2.json"
 
 _SURFACE_ORDER = (rc.SURFACE_TUI, rc.SURFACE_DESKTOP)
 
@@ -358,11 +358,15 @@ def run(baseline_path: Path, *, cwd: str | None = None, update: bool = False,
     observations = rc.observations(
         cwd=cwd, surface=surfaces, errors=errors, evidence_errors=evidence_errors, limit=1)
 
+    read_path = baseline_path
+    if baseline_path == DEFAULT_BASELINE and not baseline_path.exists():
+        read_path = baseline_path.with_name(".dojo-profile-baseline.json")
+
     # WHY: every path that cannot establish a fresh, well-classified observation
     # runs through this one gate. Guarding only the no-rollout branch let a degraded
     # classifier and an idle machine re-reading an old rollout compare clean forever.
     def blind_or(state: str, findings: list[str], code: int) -> int:
-        blind_days = _days_blind(load_baseline(baseline_path, cwd))
+        blind_days = _days_blind(load_baseline(read_path, cwd))
         if max_blind_days is not None and (
                 blind_days is None or blind_days > max_blind_days):
             findings = findings + [
@@ -430,7 +434,7 @@ def run(baseline_path: Path, *, cwd: str | None = None, update: bool = False,
         _emit(as_json, state, findings, current)
         return code
 
-    store = load_store(baseline_path)
+    store = load_store(read_path)
     previous = store.get(observed_cwd)
 
     if previous is None:

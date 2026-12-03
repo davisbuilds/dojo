@@ -684,7 +684,7 @@ python3 scripts/profiles/drift_check.py --uncontrolled-as-notice  # health mode
 
 It compares the newest attributable catalog observation in `codex-tui` rollouts
 (or, with `--surface`, `Codex Desktop` rollouts) against a recorded baseline (default
-`~/.agents/.dojo-profile-baseline.json`, deliberately outside this public
+`~/.agents/.dojo-profile-baseline-v2.json`, deliberately outside this public
 repository, and **keyed by working directory**) and reports build changes, model changes, a moved or newly
 underivable ceiling, saturation starting or stopping, changes to the listed and
 uncontrolled entry **multisets**, and estimated listing demand moving under unchanged
@@ -697,6 +697,12 @@ JSON observations and baselines include `catalog_kind` to distinguish full
 renders from reconstructed evidence; older baselines default to `full` when
 read. New observation timestamps use timezone-aware ISO 8601. CLI flags and
 exit codes are unchanged.
+
+Until the first update writes the new default file, the checker reads the prior
+default `~/.agents/.dojo-profile-baseline.json`. The prior file stays available
+to earlier checkers after a checkout rollback. If you pass `--baseline`, use
+separate files for older and newer checkers so the older one can read its file
+after a rollback.
 
 By default only `codex-tui` sessions are read. A machine whose Codex use is the
 desktop app has none, so it would be reported blind; pass `--surface "Codex
