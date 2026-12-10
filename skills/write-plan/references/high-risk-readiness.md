@@ -68,15 +68,19 @@ Configuration rendering alone is not proof. Probe the effective runtime using:
 - network or remote mutation authority when in scope.
 
 Fingerprint effective policy, binary, host, authentication mode, and relevant
-runtime inputs. A changed fingerprint invalidates cached proof. Later tasks must
-depend on Task 0 and stop when any gate fails.
+runtime inputs. A changed fingerprint invalidates cached proof. For measurement
+or threshold gates (latency, memory, or differential parity), include a
+known-positive control that must trip the detector before trusting a passing
+reading. Later tasks must depend on Task 0 and stop when any gate fails.
 
 ## Review Closure
 
 Keep `readiness: draft` through deterministic validation, adversarial critique,
 revision, and closure critique. Seed critique with ambient credentials,
 executable hooks, contradictory invariants, crash windows, external identity and
-policy semantics, retry/idempotency, consumer closure, and legacy state — and
+policy semantics, retry/idempotency, consumer closure, batch-to-per-item
+amortization (shared inventories or caches vs. quadratic per-item rescans),
+filter/exclusion propagation, and legacy state — and
 with the three handoff distinctions above: the capture barrier behind every
 "digest-bound" claim, the durable executor behind every "idempotent" multi-effect
 transition, and activation ordered after declaration, recovery, and operator

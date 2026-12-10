@@ -2,7 +2,7 @@
 name: write-spec
 description: 'Define what done means before building: observable outcomes, acceptance criteria, and how to verify them. Use when material target decisions remain unresolved or a durable specification is requested or needed for coordination. Reuse an accepted ticket, conversation, or contract when it already defines the target.'
 skill-type: workflow
-version: 3.0.0
+version: 3.0.1
 ---
 
 # Write Spec
@@ -45,7 +45,11 @@ Follow higher-priority harness loading rules.
    inputs, permissions, partial failure, and recovery proportionately. For
    behavior-preserving work, define the reference behavior on ties, duplicates,
    empty inputs, and other result-deciding edges; probe assumptions against
-   representative data and include those edges in differential checks.
+   representative data and include those edges in differential checks. For
+   differential checks over persisted tables or projections, inspect the actual
+   schemas for autoincrement FKs, default wall-clock timestamps, and
+   path/mtime-derived columns so natural keys and normalizations are declared up
+   front.
 4. **Capture only what needs persistence.** Amend an existing contract or create
    the requested artifact. Resolve contract-changing questions before planning
    or implementation; identify remaining non-blocking uncertainty honestly.

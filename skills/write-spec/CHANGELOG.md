@@ -1,3 +1,7 @@
+## 3.0.1 - 2026-12-10
+
+- Require inspecting persisted table/projection schemas (autoincrement FKs, wall-clock defaults, path/mtime-derived columns) before declaring differential-comparison natural keys and normalizations.
+
 ## 3.0.0 - 2026-09-17
 
 - Reuse accepted targets during consultation; make saved-contract handoffs optional while preserving acceptance and high-risk readiness checks.

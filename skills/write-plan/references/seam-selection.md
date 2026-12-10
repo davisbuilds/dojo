@@ -15,18 +15,24 @@ For any task touching existing or coupled code:
 
 1. **Trace the data/call path.** Start from the entry point named in the contract
    and follow it: who calls this, what state flows in and out, where the observable
-   behavior is actually produced. Read the code — do not infer from names.
+   behavior is actually produced. Read the code — do not infer from names. Follow
+   ambient state (singleton handles, global caches, env/filter configs, event
+   broadcasts) down to the leaf reads and writes; a top-level parameter does not
+   prove callees thread it.
 2. **Locate the seam.** The seam is the smallest place a change makes the
    contract's end-state true. Prefer the cut that touches the fewest call sites,
    preserves existing invariants, and is provable with a deterministic check.
 3. **Map the whole class.** If the task fixes a defect class or establishes a
    property, enumerate every path that can reproduce or violate it: sibling data
-   sources, alternate CLI branches, upstream/downstream stages, error paths, and
-   ported implementations. Give each path a `Done When` or an explicit
-   out-of-scope note.
+   sources, alternate flags or modes sharing one handler (`--dry-run`, `--force`,
+   `:memory:`, preview vs. apply), alternate CLI branches, upstream/downstream
+   stages, error paths, and ported implementations. Give each path a `Done When`
+   or an explicit out-of-scope note.
 4. **Compare meaningful alternatives.** When a proposed subsystem, refactor, or
    dependency competes with an existing seam, check whether the smaller change
-   satisfies the target. Do not invent a rejected alternative for routine work.
+   satisfies the target. Before merging two readers of the same input record,
+   verify they compute the same semantic metric, not just decode the same
+   envelope. Do not invent a rejected alternative for routine work.
 5. **Record `Assumptions Verified`.** Per existing-code task, write down what you
    confirmed in the exact file and symbol being cut: `file:line`, the observed
    behavior, the invariant you are relying on. Check the cited line before
