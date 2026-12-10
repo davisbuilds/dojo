@@ -99,6 +99,10 @@ _ROOT_RE = re.compile(r"^- `(?P<alias>\w+)` = `(?P<path>.+)`$")
 _CATALOG_SOURCES = ("Host", "Cloud", "Selected-environment")
 _UPDATE_ENTRIES = "### Added or updated skills:"
 _UPDATE_ROOTS = "These mappings replace earlier mappings for the same aliases."
+_EMPTY_SELECTED_ENVIRONMENT = (
+    f"{BLOCK_OPEN}\n## Skills update\n"
+    f"No selected-environment skills are currently available.\n{BLOCK_CLOSE}"
+)
 _INTRO_WITHOUT_DESCRIPTIONS = INTRO_ABSOLUTE.replace("name, description, and", "name and")
 _BLOCK_MARKER = BLOCK_OPEN.encode()
 _TURN_CONTEXT_MARKER = b'"turn_context"'
@@ -563,7 +567,12 @@ class _CatalogState:
         try:
             if block.unsupported is not None:
                 raise ValueError(block.unsupported)
-            if block.delta:
+            if (block.typed and source == "Selected-environment"
+                    and block.text == _EMPTY_SELECTED_ENVIRONMENT):
+                self.sources.pop(source, None)
+                self.deltas.discard(source)
+                self.descriptionless.discard(source)
+            elif block.delta:
                 previous = self.sources.get(source)
                 if previous is None or source in self.errors:
                     raise ValueError("catalog update has no verified full listing")

@@ -250,6 +250,51 @@ def typed_message(timestamp, text, *, provenance="skills", kind="host_skills.ins
     return item
 
 
+@pytest.mark.parametrize("previous_selected", ["absent", "full", "unreadable"])
+def test_typed_empty_selected_environment_preserves_current_host_catalog(tmp_path, previous_selected):
+    selected_kind = "skills.instructions"
+    if previous_selected == "full":
+        prior = full(entry("selected")).replace("## Host skills", "## Skills")
+    elif previous_selected == "unreadable":
+        prior = "<skills_instructions>\n## Skills update\nUnknown update.\n</skills_instructions>"
+    else:
+        prior = None
+    previous = [typed_message(START, prior, kind=selected_kind), context(START)] if prior else []
+    path = write(
+        tmp_path / "rollout-2026-11-01T13-00-00-empty-selected-environment.jsonl",
+        header(originator="Codex Desktop"), *previous,
+        typed_message(LATEST, full(entry("host")).replace("## Host skills", "## Skills")),
+        typed_message(
+            LATEST, "<skills_instructions>\n## Skills update\n"
+            "No selected-environment skills are currently available.\n</skills_instructions>",
+            kind=selected_kind,
+        ),
+        context(LATEST, cwd=NEW_CWD),
+    )
+
+    observation = rc.read_rollout(path)
+    assert observation.entry_names == {"host"}
+    assert observation.meta.catalog_kind == "full"
+    assert observation.meta.cwd == NEW_CWD
+    assert observation.meta.observed_at.startswith("2026-11-03T13:00:00")
+
+
+def test_empty_selected_environment_notice_requires_matching_provenance(tmp_path):
+    path = write(
+        tmp_path / "rollout-2026-11-01T13-00-00-untyped-empty-selected.jsonl",
+        header(), message(START, full(entry("host"))), context(START),
+        typed_message(
+            LATEST, "<skills_instructions>\n## Skills update\n"
+            "No selected-environment skills are currently available.\n</skills_instructions>",
+            kind="skills.instructions", provenance="unknown",
+        ),
+        context(LATEST),
+    )
+
+    with pytest.raises(rc.RolloutReadError, match="no verified full listing"):
+        rc.read_rollout(path)
+
+
 def test_same_name_locator_change_is_ambiguous_without_catalog_id(tmp_path):
     path = write(
         tmp_path / "rollout-2026-11-01T13-00-00-ambiguous.jsonl",
