@@ -2,7 +2,7 @@
 name: write-plan
 description: 'Sequence a settled target into a grounded execution plan. Use when dependencies, rollout ordering, or verification gates need explicit planning, or a reusable implementation plan is requested. Accept clear tickets, conversations, and existing contracts; multiple files alone do not require a plan or a new spec.'
 skill-type: workflow
-version: 3.0.0
+version: 3.0.1
 ---
 
 # Write Plan

@@ -1,3 +1,8 @@
+## 3.0.1 - 2026-12-10
+
+- Sharpen seam selection to trace ambient state (singletons, caches, filters, broadcasts) down to leaf reads/writes, check sibling flags/modes sharing one handler, and verify semantic equivalence before merging readers of the same record.
+- Generalize Task 0 positive controls in high-risk readiness to measurement/threshold gates, and seed review closure with batch-to-per-item amortization and filter/exclusion propagation.
+
 ## 3.0.0 - 2026-09-17
 
 - Plan when coordination needs it rather than by file count; reuse clear targets and evidence, with optional handoffs and retained high-risk gates.
