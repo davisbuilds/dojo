@@ -22,6 +22,9 @@ Contract: [`docs/specs/2026-07-27-distribution-profiles-spec.md`](../docs/specs/
 useful build and review tasks. Retiring the web-guidelines wrapper changes the
 profile identity; historical harness captures retain their original membership.
 
+The Codex `skill-installer` equivalence also informs the standalone
+[standardizer's Claude-only placement rule](../skills/skill-standardizer/references/policy.md#claude-only-skill-installer).
+
 `shipping` is retired with its two Vercel skills (SC-02 revision 20). Existing
 selections that name it fail as unknown; choose remaining overlays for the task
 rather than silently mapping it to an unrelated capability. Deployment and logs

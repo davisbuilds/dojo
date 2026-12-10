@@ -2,7 +2,7 @@
 name: skill-standardizer
 description: Use when skill copies drift across repositories or agent globals and you need canonicalization, drift auditing, and safe synchronization across local and global skills directories.
 skill-type: workflow
-version: 2.2.0
+version: 2.2.1
 ---
 
 # Skill Standardizer
@@ -60,6 +60,10 @@ Preferred global precedence:
 2. `~/.codex/skills`
 3. `~/.claude/skills`
 4. `~/.gemini/config/skills`
+
+`skill-installer` has [Claude-only global placement](references/policy.md#claude-only-skill-installer)
+because Codex bundles its own installer. Audit and sync keep the Claude install
+concrete regardless of the selected global policy.
 
 ## Rename Policy
 

@@ -28,6 +28,8 @@ This reference defines default policy for `skill-standardizer`.
 - `MISSING_GLOBAL_MIRROR`: canonical skill missing in global (only when `--enforce-mirror`, for primary or existing secondary global roots)
 - `MISSING_GLOBAL_LINK`: canonical skill missing as a secondary global link (only when `--enforce-mirror`, link policy, and the secondary root exists)
 - `MISSING_CODEX_LINK_TO_AGENTS`: Codex global is missing a link to the Agents source (only when `--enforce-mirror` and Codex global exists)
+- `GLOBAL_PLACEMENT_CONFLICT`: a scoped skill or its deprecated alias is already in another global root or its allowed root is shared with another harness
+- `CONCRETE_GLOBAL_REQUIRED`: a scoped skill is a symlink in its allowed global root
 - `SELECTED_SKILL_NOT_FOUND`: a requested `--skill` name was not found in any scanned root
 
 ## Version Deltas
@@ -77,6 +79,23 @@ content hashes: drift issues, planned actions, and exit codes are unchanged. The
   - Back up the deprecated directory
   - Install the canonical replacement in the same root
   - Remove the old name after the replacement exists
+
+## Claude-only skill installer
+
+The `skill-installer` copy managed here belongs in the Claude Code global skills
+root. Codex bundles an equivalent installer and also reads the shared Agents
+root. Both `audit.py` and `sync.py` use this placement when planning primary
+promotion, mirroring, invalid-entry repairs, alias migration and local relinks.
+The rule applies when the standardizer is run from a standalone installation.
+
+An existing Claude copy is updated from canonical when available; a Claude
+symlink is replaced with a concrete directory from the same source. Mirror
+enforcement can create the copy in an existing Claude skills root, subject to
+`--only-existing`. The destination must resolve to a skills root exclusive to
+Claude. Other global entries, including aliases, are reported for manual review.
+Project-scoped copies still follow the local policy. When relinking to a global
+source, the concrete Claude copy is the eligible target. The Codex copy under `.system`
+is outside standardizer scanning.
 
 ## Deprecated Name Mappings
 

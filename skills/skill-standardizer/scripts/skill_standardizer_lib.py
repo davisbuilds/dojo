@@ -30,6 +30,7 @@ KNOWN_NON_SKILL_DIRS = {
     # Claude Code's cache of account-synced skills, held in per-account buckets.
     "global-claude": {"synced"},
 }
+EXCLUSIVE_GLOBAL_PLACEMENT = {"skill-installer": "global-claude"}
 DEPRECATED_SKILL_REPLACEMENTS = {
     "error-handling-review": "local-review",
     "type-design-review": "local-review",
@@ -71,6 +72,7 @@ class RootSpec:
     kind: str
     label: str
     exists: bool
+    global_kinds: tuple[str, ...] = ()
 
 
 @dataclass
@@ -211,7 +213,10 @@ def resolve_context(
         if kind == "plugin-cache" and not include_plugin_caches:
             continue
         exists = path.exists() and path.is_dir()
-        specs.append(RootSpec(path=path, kind=kind, label=label, exists=exists))
+        global_kinds = tuple(global_kind for global_kind, root in globals_map.items() if root == path)
+        specs.append(RootSpec(
+            path=path, kind=kind, label=label, exists=exists, global_kinds=global_kinds,
+        ))
 
     return Context(canonical_root=canonical_root, roots=specs)
 
@@ -462,15 +467,33 @@ def _preferred_global_kinds() -> list[str]:
     return list(GLOBAL_ROOT_KINDS)
 
 
+def _resolve_replacement(name: str) -> str:
+    seen = {name}
+    while name in DEPRECATED_SKILL_REPLACEMENTS:
+        name = DEPRECATED_SKILL_REPLACEMENTS[name]
+        if name in seen:
+            break
+        seen.add(name)
+    return name
+
+
+def _exclusive_global_kind(name: str) -> str | None:
+    return EXCLUSIVE_GLOBAL_PLACEMENT.get(_resolve_replacement(name))
+
+
 def preferred_global_for_skill(skill: str, inventories: list[RootInventory]) -> tuple[RootSpec, SkillEntry] | None:
     by_kind = {inv.root.kind: inv for inv in inventories}
+    exclusive_kind = _exclusive_global_kind(skill)
     for kind in _preferred_global_kinds():
         inv = by_kind.get(kind)
         if not inv:
             continue
         entry = inv.skills.get(skill)
-        if entry:
-            return inv.root, entry
+        if not entry:
+            continue
+        if exclusive_kind and (inv.root.global_kinds != (exclusive_kind,) or entry.is_symlink):
+            continue
+        return inv.root, entry
     return None
 
 
@@ -609,19 +632,21 @@ def build_audit_report(
     actions: list[dict[str, Any]] = []
     invalid_by_root: dict[Path, set[str]] = {}
 
-    def resolve_replacement(name: str) -> str:
-        seen = {name}
-        while name in DEPRECATED_SKILL_REPLACEMENTS:
-            name = DEPRECATED_SKILL_REPLACEMENTS[name]
-            if name in seen:
-                break
-            seen.add(name)
-        return name
+    def can_place(name: str, root: RootSpec) -> bool:
+        exclusive_kind = _exclusive_global_kind(name)
+        return (
+            exclusive_kind is None
+            or not root.global_kinds
+            or (root.kind == exclusive_kind and root.global_kinds == (exclusive_kind,))
+        )
+
+    def eligible_inventories(name: str) -> list[RootInventory]:
+        return [inv for inv in inventories if can_place(name, inv.root)]
 
     def skills_are_related(selected: str, discovered: str) -> bool:
         # One unit: a replacement and every deprecated name that resolves to it,
         # so selecting any alias keeps its sibling aliases in scope.
-        return resolve_replacement(selected) == resolve_replacement(discovered)
+        return _resolve_replacement(selected) == _resolve_replacement(discovered)
 
     def skill_in_scope(skill: str | None) -> bool:
         if not selected_skills or skill is None:
@@ -667,7 +692,7 @@ def build_audit_report(
         ]
         for sec_inv in secondary_globals:
             for skill_name, entry in list(sec_inv.skills.items()):
-                if skill_name in promoted_secondary_roots:
+                if _exclusive_global_kind(skill_name) or skill_name in promoted_secondary_roots:
                     continue
                 replacement_skill = DEPRECATED_SKILL_REPLACEMENTS.get(skill_name)
                 if replacement_skill and (
@@ -755,7 +780,23 @@ def build_audit_report(
                 )
 
     for inv in inventories:
+        if inv.root.kind.startswith("global-"):
+            for name in sorted(inv.skills.keys() | invalid_by_root[inv.root.path]):
+                if not can_place(name, inv.root):
+                    add_issue(
+                        severity="warning",
+                        code="GLOBAL_PLACEMENT_CONFLICT",
+                        skill=name,
+                        root=inv.root.path,
+                        message=(
+                            f"Existing entry is outside its exclusive {_exclusive_global_kind(name)} "
+                            "root or shares that root with another harness; left untouched"
+                        ),
+                    )
+
         for invalid_name in inv.invalid_entries:
+            if not can_place(invalid_name, inv.root):
+                continue
             invalid_dest = inv.root.path / invalid_name
 
             if invalid_name in DEPRECATED_SKILL_REPLACEMENTS:
@@ -774,9 +815,11 @@ def build_audit_report(
                 replacement_source = _replacement_source_for_root(
                     replacement_skill=replacement_skill,
                     root=inv.root,
-                    inventories=inventories,
+                    inventories=eligible_inventories(replacement_skill),
                     canonical_inventory=canonical_inventory,
-                    primary_global_inventory=primary_global_inventory,
+                    primary_global_inventory=(
+                        None if _exclusive_global_kind(replacement_skill) else primary_global_inventory
+                    ),
                     local_policy=local_policy,
                     global_policy=global_policy,
                     codex_agents_dedupe=codex_agents_dedupe,
@@ -816,7 +859,8 @@ def build_audit_report(
                 continue
 
             is_secondary_global = (
-                primary_global_inventory is not None
+                _exclusive_global_kind(invalid_name) is None
+                and primary_global_inventory is not None
                 and inv.root.kind != primary_global_inventory.root.kind
                 and inv.root.kind in GLOBAL_ROOT_KINDS
             )
@@ -908,7 +952,9 @@ def build_audit_report(
     for skill in sorted(all_skill_names):
         if skill in DEPRECATED_SKILL_REPLACEMENTS:
             continue
-        entries = [(inv.root, inv.skills[skill]) for inv in inventories if skill in inv.skills]
+        eligible = eligible_inventories(skill)
+        exclusive_kind = _exclusive_global_kind(skill)
+        entries = [(inv.root, inv.skills[skill]) for inv in eligible if skill in inv.skills]
         canonical_has_skill = bool(canonical_inventory and skill in canonical_inventory.skills)
         deprecated_aliases = {
             deprecated
@@ -960,7 +1006,8 @@ def build_audit_report(
                     )
                 )
                 if (
-                    root.kind.startswith("global-")
+                    exclusive_kind is None
+                    and root.kind.startswith("global-")
                     and prefer_link_secondary_globals
                     and primary_global_root
                     and root.kind != primary_global_root.kind
@@ -994,14 +1041,18 @@ def build_audit_report(
                         )
                         continue
 
-                if entry.dir_hash != canonical_entry.dir_hash:
+                needs_concrete_copy = root.kind == exclusive_kind and entry.is_symlink
+                if entry.dir_hash != canonical_entry.dir_hash or needs_concrete_copy:
                     add_issue(
                         severity="warning",
-                        code="CONTENT_DRIFT",
+                        code="CONCRETE_GLOBAL_REQUIRED" if needs_concrete_copy else "CONTENT_DRIFT",
                         skill=skill,
                         root=root.path,
                         canonical=canonical_entry.path,
-                        message="Skill content differs from canonical copy",
+                        message=(
+                            "Exclusive global skill must be a concrete copy"
+                            if needs_concrete_copy else "Skill content differs from canonical copy"
+                        ),
                     )
                     add_action(
                         action="sync_copy",
@@ -1012,7 +1063,7 @@ def build_audit_report(
                     )
 
             if enforce_mirror and not only_existing:
-                for inv in inventories:
+                for inv in eligible:
                     if not inv.root.kind.startswith("global-"):
                         continue
                     if (
@@ -1043,7 +1094,8 @@ def build_audit_report(
                         )
                     )
                     if (
-                        prefer_link_missing_secondary
+                        exclusive_kind is None
+                        and prefer_link_missing_secondary
                         and primary_global_root
                         and inv.root.kind != primary_global_root.kind
                     ):
@@ -1079,6 +1131,17 @@ def build_audit_report(
                         reason="Create missing global mirror from canonical",
                     )
 
+        if exclusive_kind is not None and not canonical_has_skill:
+            for root, entry in entries:
+                if root.kind == exclusive_kind and entry.is_symlink:
+                    add_issue(
+                        severity="warning",
+                        code="CONCRETE_GLOBAL_REQUIRED",
+                        skill=skill,
+                        root=root.path,
+                        message="Exclusive global link needs a canonical source to install a concrete copy",
+                    )
+
         # Detect cross-global drift even when canonical is absent.
         global_entries = [
             (root, entry)
@@ -1086,7 +1149,8 @@ def build_audit_report(
             if root.kind.startswith("global-")
         ]
         if (
-            not canonical_has_skill
+            exclusive_kind is None
+            and not canonical_has_skill
             and codex_agents_dedupe
             and agents_global_inventory is not None
             and codex_global_inventory is not None
@@ -1280,14 +1344,15 @@ def build_audit_report(
                 )
 
     for deprecated_skill, replacement_skill in sorted(DEPRECATED_SKILL_REPLACEMENTS.items()):
+        eligible = eligible_inventories(replacement_skill)
         replacement_exists_somewhere = (
             (canonical_inventory and replacement_skill in canonical_inventory.skills)
-            or preferred_global_for_skill(replacement_skill, inventories) is not None
+            or preferred_global_for_skill(replacement_skill, eligible) is not None
         )
         if not replacement_exists_somewhere:
             continue
 
-        for inv in inventories:
+        for inv in eligible:
             deprecated_entry = inv.skills.get(deprecated_skill)
             if not deprecated_entry:
                 continue
@@ -1324,9 +1389,11 @@ def build_audit_report(
             replacement_source = _replacement_source_for_root(
                 replacement_skill=replacement_skill,
                 root=inv.root,
-                inventories=inventories,
+                inventories=eligible,
                 canonical_inventory=canonical_inventory,
-                primary_global_inventory=primary_global_inventory,
+                primary_global_inventory=(
+                    None if _exclusive_global_kind(replacement_skill) else primary_global_inventory
+                ),
                 local_policy=local_policy,
                 global_policy=global_policy,
                 codex_agents_dedupe=codex_agents_dedupe,

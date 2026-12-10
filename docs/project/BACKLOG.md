@@ -204,20 +204,6 @@ Fix simple, quick, or blocking issues inline when within the active task's scope
   `skills/skill-standardizer/references/policy.md#version-deltas`. Re-check the
   bundled Codex copy for upstream changes when doing so.
 
-### skill-standardizer cannot keep a skill out of the shared global root
-- **What**: `--normalize-primary` promotes any concrete skill in a secondary
-  global root to `~/.agents/skills`, and `--enforce-mirror` creates one there.
-  Neither knows that a skill is meant for one harness only.
-- **Why or evidence, 2026-11-20**: a temp-home dry run with a Claude-only
-  `skill-installer` in `~/.claude/skills` planned `PROMOTE_TO_PRIMARY`. Applied,
-  that would expose Dojo's copy to Codex beside its bundled one. `--only-existing`
-  syncs the copy in place without promotion. Source review on 2026-12-09
-  confirms promotion/mirroring still has no harness-scoping input; this pass
-  did not apply changes to global skill installations.
-- **Next**: let the standardizer honor harness-scoped skills, for example by
-  reading `profiles/harness-equivalences.yaml` when the canonical repo is Dojo or
-  through a repeatable flag; until then, review dry runs for this skill.
-
 ### Revalidate earlier catalog improvement candidates before selecting work
 
 - **What**: the March 2026 roadmap proposed sharing image-provider plumbing,

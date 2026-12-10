@@ -6,6 +6,8 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 
 import pytest
 
@@ -24,6 +26,7 @@ def _load_script_main(module_name: str, filename: str):
 with pytest.MonkeyPatch.context() as imports:
     imports.syspath_prepend(str(SCRIPTS))
     from skill_standardizer_lib import (
+        DEPRECATED_SKILL_REPLACEMENTS,
         apply_actions,
         build_audit_report,
         resolve_context,
@@ -2120,3 +2123,185 @@ def test_normalize_primary_repairs_canonical_drift_when_primary_is_absent(tmp_pa
         "secondary must remain a symlink to primary after apply"
     )
     assert audit_main(["--canonical-root", str(skills), "--format", "text"]) == 0
+
+
+def _installer_global_roots() -> dict[str, Path]:
+    roots = {
+        "agents": Path(os.environ["AGENTS_HOME"]) / "skills",
+        "codex": Path(os.environ["CODEX_HOME"]) / "skills",
+        "claude": Path(os.environ["CLAUDE_HOME"]) / "skills",
+        "gemini": Path(os.environ["GEMINI_HOME"]) / "config" / "skills",
+    }
+    for root in roots.values():
+        root.mkdir(parents=True)
+    return roots
+
+
+@pytest.mark.parametrize("global_flags", [
+    ["--normalize-primary", "--enforce-mirror"],
+    ["--enforce-mirror", "--global-policy", "mirror-copy", "--no-codex-agents-dedupe"],
+])
+def test_installer_stays_claude_only_as_ordinary_skills_sync(tmp_path, global_flags) -> None:
+    roots = _installer_global_roots()
+    canonical = tmp_path / "reference" / "skills"
+    installer = write_versioned_skill(canonical, "skill-installer", "2.0.0")
+    ordinary = write_versioned_skill(canonical, "ordinary-skill", "2.0.0")
+    write_skill(roots["claude"], "skill-installer")
+    write_skill(roots["claude"], "ordinary-skill")
+    bundled = write_skill(roots["codex"] / ".system", "skill-installer")
+    bundled_before = (bundled / "SKILL.md").read_bytes()
+    flags = ["--format", "json", "--canonical-root", str(canonical), *global_flags]
+
+    def run(script: str, *extra: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, str(SCRIPTS / script), *flags, *extra],
+            capture_output=True, text=True, check=False,
+        )
+
+    audit = run("audit.py")
+    dry_run = run("sync.py")
+    assert audit.returncode == dry_run.returncode == 2
+    plan = json.loads(audit.stdout)["actions"]
+    assert json.loads(dry_run.stdout)["sync"]["planned"] == plan
+    installer_plan = [item for item in plan if item["skill"] == "skill-installer"]
+    assert [(item["action"], item["dest"]) for item in installer_plan] == [
+        ("sync_copy", str(roots["claude"].resolve() / "skill-installer")),
+    ]
+    installed = roots["claude"] / "skill-installer"
+    assert (installed / "SKILL.md").read_bytes() != (installer / "SKILL.md").read_bytes()
+
+    applied = run("sync.py", "--apply")
+    assert applied.returncode == 0, applied.stderr
+    result = json.loads(applied.stdout)["sync"]
+    assert result["planned"] == plan
+    assert len(result["applied"]) == len(plan)
+    assert result["errors"] == []
+    assert not installed.is_symlink()
+    assert (installed / "SKILL.md").read_bytes() == (installer / "SKILL.md").read_bytes()
+    assert (bundled / "SKILL.md").read_bytes() == bundled_before
+    for harness, root in roots.items():
+        if harness != "claude":
+            assert not os.path.lexists(root / "skill-installer")
+        ordinary_install = root / "ordinary-skill"
+        assert (ordinary_install / "SKILL.md").read_bytes() == (ordinary / "SKILL.md").read_bytes()
+        linked_to_primary = harness != "agents" and "--normalize-primary" in global_flags
+        assert ordinary_install.is_symlink() == linked_to_primary
+    after = run("audit.py")
+    assert after.returncode == 0, after.stdout
+    assert json.loads(after.stdout)["actions"] == []
+
+
+def test_installer_alias_and_dangling_links_follow_placement(tmp_path, monkeypatch, capsys) -> None:
+    roots = _installer_global_roots()
+    canonical = tmp_path / "reference" / "skills"
+    installer = write_versioned_skill(canonical, "skill-installer", "2.0.0")
+    monkeypatch.setitem(DEPRECATED_SKILL_REPLACEMENTS, "retired-installer", "skill-installer")
+    old_claude = write_skill(roots["claude"], "retired-installer")
+    old_shared = write_skill(roots["agents"], "retired-installer")
+    old_codex = roots["codex"] / "retired-installer"
+    old_codex.symlink_to(old_shared)
+    dangling = roots["gemini"] / "skill-installer"
+    dangling.symlink_to(tmp_path / "gone")
+    local = tmp_path / "project" / "skills"
+    local_copy = write_skill(local, "skill-installer")
+    flags = [
+        "--format", "json", "--canonical-root", str(canonical), "--root", str(local),
+        "--normalize-primary", "--enforce-mirror", "--only-existing", "--skill", "retired-installer",
+    ]
+
+    assert sync_main(flags) == 2
+    planned = json.loads(capsys.readouterr().out)["report"]
+    assert {
+        (action["action"], action["dest"], action.get("link")) for action in planned["actions"]
+    } == {
+        ("replace_deprecated_skill", str(roots["claude"].resolve() / "skill-installer"), False),
+        ("sync_copy", str(local_copy.resolve()), None),
+    }
+    assert sync_main([*flags, "--apply"]) == 0
+    applied = json.loads(capsys.readouterr().out)["sync"]
+    assert applied["planned"] == applied["applied"] == planned["actions"]
+    assert not old_claude.exists()
+    assert (old_shared / "SKILL.md").is_file()
+    assert old_codex.resolve() == old_shared.resolve()
+    assert dangling.is_symlink()
+    assert not local_copy.is_symlink()
+    assert (local_copy / "SKILL.md").read_bytes() == (installer / "SKILL.md").read_bytes()
+    claude_manifest = roots["claude"] / "skill-installer" / "SKILL.md"
+    assert claude_manifest.read_bytes() == (installer / "SKILL.md").read_bytes()
+    for blocked in ("agents", "codex"):
+        assert not os.path.lexists(roots[blocked] / "skill-installer")
+    conflicts = [issue for issue in planned["issues"] if issue["code"] == "GLOBAL_PLACEMENT_CONFLICT"]
+    assert {issue["root"] for issue in conflicts} == {
+        str(roots[harness].resolve()) for harness in ("agents", "codex", "gemini")
+    }
+
+
+def test_dangling_claude_installer_is_repaired_as_concrete_copy(tmp_path, capsys) -> None:
+    roots = _installer_global_roots()
+    canonical = tmp_path / "reference" / "skills"
+    write_skill(canonical, "skill-installer")
+    claude_install = roots["claude"] / "skill-installer"
+    claude_install.symlink_to(roots["agents"] / "skill-installer")
+    flags = [
+        "--format", "json", "--canonical-root", str(canonical), "--skill", "skill-installer",
+        "--only-existing", "--normalize-primary", "--enforce-mirror",
+    ]
+
+    assert sync_main([*flags, "--apply"]) == 0
+    applied = json.loads(capsys.readouterr().out)["sync"]
+    assert [action["action"] for action in applied["applied"]] == ["sync_copy"]
+    assert not claude_install.is_symlink()
+    assert (claude_install / "SKILL.md").is_file()
+    assert not os.path.lexists(roots["agents"] / "skill-installer")
+
+
+def test_installer_root_shared_with_a_second_harness_is_not_written(tmp_path, capsys) -> None:
+    roots = _installer_global_roots()
+    canonical = tmp_path / "reference" / "skills"
+    write_skill(canonical, "skill-installer")
+    write_skill(canonical, "ordinary-skill")
+    roots["gemini"].rmdir()
+    roots["gemini"].symlink_to(roots["claude"], target_is_directory=True)
+    flags = ["--format", "json", "--canonical-root", str(canonical), "--enforce-mirror"]
+    assert sync_main([*flags, "--apply"]) == 0
+    applied = json.loads(capsys.readouterr().out)["sync"]
+    assert {action["skill"] for action in applied["applied"]} == {"ordinary-skill"}
+    assert (roots["claude"] / "ordinary-skill" / "SKILL.md").is_file()
+    assert not os.path.lexists(roots["claude"] / "skill-installer")
+
+
+def test_local_installer_relinks_to_claude_even_if_shared_copy_exists(tmp_path, capsys) -> None:
+    roots = _installer_global_roots()
+    shared = write_skill(roots["agents"], "skill-installer")
+    claude = write_versioned_skill(roots["claude"], "skill-installer", "2.0.0")
+    local_root = tmp_path / "project" / "skills"
+    local = write_skill(local_root, "skill-installer")
+    flags = ["--format", "json", "--root", str(local_root), "--skill", "skill-installer"]
+
+    assert sync_main([*flags, "--apply"]) == 0
+    applied = json.loads(capsys.readouterr().out)["sync"]
+    assert [action["action"] for action in applied["applied"]] == ["relink_to_global"]
+    assert local.is_symlink()
+    assert local.resolve() == claude.resolve()
+    assert (shared / "SKILL.md").is_file()
+    assert not os.path.lexists(roots["codex"] / "skill-installer")
+
+
+def test_standalone_installer_does_not_use_a_claude_symlink_as_global_source(tmp_path, capsys) -> None:
+    roots = _installer_global_roots()
+    shared = write_skill(roots["agents"], "skill-installer")
+    claude = roots["claude"] / "skill-installer"
+    claude.symlink_to(shared)
+    local_root = tmp_path / "project" / "skills"
+    local = write_skill(local_root, "skill-installer")
+    flags = ["--format", "json", "--root", str(local_root), "--skill", "skill-installer"]
+
+    assert sync_main([*flags, "--apply"]) == 0
+    report = json.loads(capsys.readouterr().out)["report"]
+    assert report["actions"] == []
+    assert {issue["code"] for issue in report["issues"]} == {
+        "GLOBAL_PLACEMENT_CONFLICT", "CONCRETE_GLOBAL_REQUIRED"
+    }
+    assert not local.is_symlink()
+    assert claude.resolve() == shared.resolve()
+    assert not os.path.lexists(roots["codex"] / "skill-installer")

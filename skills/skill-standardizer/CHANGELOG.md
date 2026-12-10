@@ -1,3 +1,7 @@
+## 2.2.1 - 2026-12-10
+
+- Keep skill-installer concrete in Claude Code and respect its exclusive placement during promotion, mirroring, alias migration, and relinking.
+
 ## 2.2.0 - 2026-11-25
 
 - Support global-gemini (~/.gemini/config/skills) with GEMINI_HOME override, skip absent secondary global roots during mirror enforcement, preserve concrete secondary copies referenced by primary-global symlinks, and promote canonical contents during `--normalize-primary` when canonical drift exists.
