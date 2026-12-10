@@ -163,10 +163,10 @@ python3 ~/Dev/dojo/skills/skill-installer/scripts/install-skill-from-github.py \
   --method download --ref "$(git -C ~/Dev/dojo rev-parse origin/main)"
 ```
 
-Keep it current with skill-standardizer's `--skill skill-installer
---only-existing` sync, which updates the copy in place. Do not apply
-`--normalize-primary` or `--enforce-mirror` to it: both put it in
-`~/.agents/skills`, and so in Codex.
+Use skill-standardizer's `--skill skill-installer --only-existing` sync to
+update it in place. The [exclusive global placement rule](../../skills/skill-standardizer/references/policy.md#claude-only-skill-installer)
+also applies during primary normalization and mirror enforcement. An existing
+copy or alias in another global root is reported for manual review.
 
 ## Verified position after the cuts (2026-08-12, build 0.146.0)
 
