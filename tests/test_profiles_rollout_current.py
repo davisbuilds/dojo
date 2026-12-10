@@ -332,6 +332,57 @@ def test_child_with_tui_originator_does_not_supply_interactive_evidence(tmp_path
         rc.read_rollout(malformed_child)
 
 
+@pytest.mark.parametrize("thread_source", ["subagent", "user"])
+@pytest.mark.parametrize("fresh_catalog", [False, True])
+def test_copied_parent_header_does_not_reclassify_a_subagent(
+        tmp_path, thread_source, fresh_catalog):
+    parent_header = header(originator=rc.SURFACE_DESKTOP)
+    parent_header["payload"]["thread_source"] = "user"
+    text = full(entry("parent"))
+    parent_catalog = typed_message(START, text)
+    write(
+        tmp_path / "rollout-2026-11-01T13-00-00-parent.jsonl",
+        parent_header, parent_catalog, context(START),
+    )
+    fork_header = header(LATEST, originator=rc.SURFACE_DESKTOP)
+    fork_header["payload"].update(
+        id="fork", thread_source=thread_source,
+        forked_from_id=parent_header["payload"]["id"],
+    )
+    copied_parent_header = {**parent_header, "timestamp": LATEST}
+    replay = record(
+        "compacted", LATEST, message="", replacement_history=[parent_catalog["payload"]],
+        replacement_history_metadata=[{"history_sequence": 1}],
+    )
+    fork = write(
+        tmp_path / "rollout-2026-11-03T13-00-00-fork.jsonl",
+        fork_header, copied_parent_header, replay,
+        record("world_state", LATEST, full=True, state={"host_skills": {}}),
+        context(LATEST),
+        *([typed_message(LATEST, full(entry("fork"))), context(LATEST)] if fresh_catalog else []),
+    )
+
+    errors = []
+    observations = rc.observations(
+        tmp_path, surface=rc.INTERACTIVE_SURFACES, evidence_errors=errors,
+    )
+    if thread_source == "subagent":
+        assert [obs.entry_names for obs in observations] == [{"parent"}]
+        assert errors == []
+        if fresh_catalog:
+            assert rc.read_rollout(fork).meta.session_id == "fork"
+        else:
+            with pytest.raises(rc.RolloutReadError) as caught:
+                rc.read_rollout(fork)
+            assert caught.value.meta.session_id == "fork"
+    elif fresh_catalog:
+        assert [obs.entry_names for obs in observations] == [{"fork"}, {"parent"}]
+        assert errors == []
+    else:
+        assert [obs.entry_names for obs in observations] == [{"parent"}]
+        assert [error.meta.path for error in errors] == [fork]
+
+
 @pytest.mark.parametrize("checkpoint", ["matching", "mismatched", "empty", "unrelated"])
 def test_fresh_compaction_catalog_requires_matching_typed_checkpoint(tmp_path, checkpoint):
     text = full(entry("replacement"))

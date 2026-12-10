@@ -689,8 +689,9 @@ repository, and **keyed by working directory**) and reports build changes, model
 underivable ceiling, saturation starting or stopping, changes to the listed and
 uncontrolled entry **multisets**, and estimated listing demand moving under unchanged
 membership. Observation timestamps come from catalog records, with a legacy
-filename fallback only for captures that lack them. Known subagent records do
-not count as interactive sessions. Exit `0` clean, `1` cannot evaluate, `2` drift, `3` blind too long,
+filename fallback only for captures that lack them. Interactive discovery
+excludes subagent forks even when their rollouts contain a copied parent header.
+Exit `0` clean, `1` cannot evaluate, `2` drift, `3` blind too long,
 `4` saturated.
 
 JSON observations and baselines include `catalog_kind` to distinguish full
@@ -731,9 +732,11 @@ time are treated conservatively. Older parse failures remain visible to history
 callers without hiding a newer valid observation. A monitor that reports "no drift" when it observed nothing is worse than no
 monitor. `--max-blind-days N` extends that to the wrapper's problem: a machine
 between interactive sessions has nothing to compare and stays quiet, while one
-that has *never* been observed, or not in N days, exits `3`. Without that
-distinction a scheduled check reports healthy forever on a machine nobody uses
-interactively — which is exactly what the mini did for its first week.
+that has *never* been observed, or not in N days, exits `3`. When evidence
+cannot be evaluated, the clock uses the latest valid baseline timestamp
+across working directories. With `--cwd`, it uses only that directory's
+baseline. Without a threshold, a scheduled check can report healthy forever on
+a machine nobody uses interactively.
 
 **Saturation (`4`) is a state, not a change.** Exit `2` answers "did it move?";
 a listing that was already clipping when the baseline was recorded has not
