@@ -25,6 +25,41 @@ Fix simple, quick, or blocking issues inline when within the active task's scope
 
 ## Open
 
+### Resolve high-risk plan/spec validator friction; evaluate ceremony separately
+
+- **What**: tighten the `write-spec` and `write-plan` high-risk workflow and
+  validators around three reproducible papercuts. Separately evaluate whether
+  their required high-risk artifacts add disproportionate ceremony for local
+  migrations; a lighter risk tier remains a proposal, not an accepted design.
+- **Why or evidence, 2026-11-28**: observed live while authoring a high-risk
+  storage, indexing, and startup-health spec and execution plan:
+  1. `validate_plan.py` hard-fails a `readiness: draft` plan whenever its linked
+     spec is still `readiness: draft`, forcing sequential spec finalization
+     before validating a companion draft plan.
+  2. `validate_spec.py` and `validate_plan.py` match readiness markers with
+     exact single-word regexes (`Adversarial critique: complete`,
+     `Closure critique: complete`), rejecting natural summaries such as
+     `completed (...)` or `passed`.
+  3. `validate_plan.py`'s `\bonly\b` weak-acceptance advisory regex
+     false-positives on hyphenated domain terms (`read-only`, `OTEL-only`).
+  4. The full high-risk addendum (8 separate readiness tables across spec +
+     plan plus separate adversarial and closure critiques on both artifacts)
+     adds noticeable overhead for local single-host database/runtime refactors,
+     and adversarially prompted critics can over-classify stylistic points as
+     blocking unless explicitly guided to distinguish execution blockers from
+     ceremony.
+- **Reverified, 2026-12-09**: `validate_plan.py` still requires a ready linked
+  spec even for a draft plan, and `test_high_risk_plan_requires_ready_linked_spec`
+  explicitly asserts that behavior. Both validators still require exact
+  `complete` critique markers; the plan advisory still matches `\bonly\b`.
+  The workflow-overhead observation above is qualitative, not a timing study.
+- **Next**: separate draft-time vs ready-time plan validation in
+  `validate_plan.py`, accept normalized readiness marker tokens (or document
+  the exact tokens inline in the templates), ignore hyphenated compounds in the
+  `\bonly\b` advisory check, and consider a lighter "persisted-state /
+  local-migration" tier (or streamlined critique prompt + compact failure/recovery
+  table) alongside the full multi-actor security high-risk protocol.
+
 ### Review test requirements against the current skill design principles
 
 - **What**: review validators and their tests together for requirements that no
@@ -41,7 +76,10 @@ Fix simple, quick, or blocking issues inline when within the active task's scope
   candidates include fixed profile vocabulary/membership in
   `tests/test_profiles_definitions.py` and plan/spec validator requirements.
   By 2026-11-20 (`8b9c86d`) the suite had grown to 1,114 collected cases; the
-  category counts above are from the earlier inventory.
+  category counts above are from the earlier inventory. Source review on
+  2026-12-09 still finds fixed profile membership assertions and the high-risk
+  plan/spec requirements. Skill prose anchors are now advisory even under
+  `--strict`; do not reopen that resolved packaging concern.
 - **Next**: identify the current consumer or protected failure for each disputed
   requirement before keeping, narrowing, replacing, or retiring it. Change the
   owning instructions, validators, and tests together. Keep coverage for safe
@@ -71,8 +109,12 @@ Fix simple, quick, or blocking issues inline when within the active task's scope
   experiment stays with skilleval; it compares current, compact, and minimal
   added guidance under the same harness/repo controls, assessing outcomes,
   authority boundaries, unnecessary artifacts/stops, context cost, and time.
-- **Next**: when results arrive, select the candidate they and observed friction
-  support; do not infer low value from invocation counts.
+- **Reverified, 2026-12-09**: skilleval’s current Roadmap reports inventory,
+  runner feasibility, and single development pairs, not a completed repeated
+  comparison of these workflow revisions. The empirical selection gate remains
+  open; source-based composition review can still follow concrete friction.
+- **Next**: when relevant comparative results arrive, select the candidate they
+  and observed friction support; do not infer low value from invocation counts.
 - **Revisit when**: skilleval reports results, real usage exposes more friction,
   or model/tool changes warrant recalibration.
 
@@ -96,20 +138,6 @@ Fix simple, quick, or blocking issues inline when within the active task's scope
   unmet work. Claude probing needs an explicit capture/effect contract; revision
   comparisons remain with the separate ops/OpenBench pilot. Do not wrap every
   skill-owned script or create another evaluation runner.
-
-### Revisit contract anchors if they obstruct a useful short guidance skill
-
-- **What**: `reference` skills still need scope, boundaries, verification, and
-  resource navigation when applicable. A short opinion or taste reference may
-  not need all of those anchors; whether a new type would help remains a
-  hypothesis.
-- **Why or evidence**: the earlier `first-principles` example is obsolete: it is
-  a reference skill and the 2026-09-23 revision fits the existing contract without
-  a prescribed workflow. This item no longer supplies a blocking example for
-  a new type.
-- **Revisit when**: a concrete, useful short skill fails the contract solely for
-  missing an anchor that adds no value. Compare relaxing that check with adding
-  a new type before expanding the schema.
 
 ### research-architect: remaining deferred tooling
 - **What**: `scripts/diff_runs.py` and `references/rubric-library.md` remain
@@ -147,8 +175,8 @@ Fix simple, quick, or blocking issues inline when within the active task's scope
   host before using it for a decision.
 
 ### Shared SemVer helper
-- **What**: SemVer parsing/validation now exists in multiple scripts. On
-  2026-11-20 four `SEMVER_RE` copies existed: `scripts/generate_skills_manifest.py`,
+- **What**: SemVer parsing/validation exists in multiple scripts. On
+  2026-12-09 four `SEMVER_RE` copies remain: `scripts/generate_skills_manifest.py`,
   `skills/skill-creator/scripts/quick_validate.py`,
   `skills/skill-evals/scripts/check_skill_versions.py`, and
   `skills/skill-standardizer/scripts/skill_standardizer_lib.py`.
@@ -168,7 +196,8 @@ Fix simple, quick, or blocking issues inline when within the active task's scope
   copy. Version 2.0.0 rebased it on the Codex CLI 0.163.0 bundled copy; see its
   [changelog](../../skills/skill-installer/CHANGELOG.md) and
   [Global Skill Membership](GLOBAL-SKILL-MEMBERSHIP.md).
-- **Why it matters**: `list-skills.py` marks a skill only "already installed",
+- **Why it matters, reverified 2026-12-09**: `list-skills.py` still returns
+  only `name` and `installed` in JSON and marks a skill only "already installed",
   so an available update looks the same as an up-to-date copy.
 - **Next**: show installed and available versions in `skill-installer` listings,
   reusing the standardizer's semantics in
@@ -182,7 +211,9 @@ Fix simple, quick, or blocking issues inline when within the active task's scope
 - **Why or evidence, 2026-11-20**: a temp-home dry run with a Claude-only
   `skill-installer` in `~/.claude/skills` planned `PROMOTE_TO_PRIMARY`. Applied,
   that would expose Dojo's copy to Codex beside its bundled one. `--only-existing`
-  syncs the copy in place and is safe.
+  syncs the copy in place without promotion. Source review on 2026-12-09
+  confirms promotion/mirroring still has no harness-scoping input; this pass
+  did not apply changes to global skill installations.
 - **Next**: let the standardizer honor harness-scoped skills, for example by
   reading `profiles/harness-equivalences.yaml` when the canonical repo is Dojo or
   through a repeatable flag; until then, review dry runs for this skill.
@@ -206,8 +237,10 @@ Fix simple, quick, or blocking issues inline when within the active task's scope
   undeclared until someone decides them: `gpt-imagen` against Codex's bundled
   `imagegen`, and `local-review` against Codex's `.system/review-agent`.
 - **Why or evidence**: a wrong declaration silently removes a selected skill, so
-  both stay undeclared and are reported as collisions. `gpt-imagen` belongs to no
-  overlay, so its suppression would never fire today (2026-08 observations).
+  both stay undeclared in `profiles/harness-equivalences.yaml` (source checked
+  2026-12-09). `gpt-imagen` belongs to no named overlay, but `full` includes it,
+  so an equivalence could affect full-profile realization. The August bundled
+  capability observations are historical, not a current harness comparison.
 - **Next**: compare the two image skills' actual capabilities (masking, batch
   output, the pinned model) rather than their descriptions, and declare the pair
   only if the bundled path covers them; the `local-review` pair needs a
