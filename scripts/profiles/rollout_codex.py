@@ -634,6 +634,7 @@ def read_rollout(path: Path | str) -> RolloutObservation | None:
     """Read the latest reconstructable catalog emitted by a Codex rollout."""
     path = Path(path)
     session = _session_meta(path, {})
+    forked_parent_id: str | None = None
     meta = session
     state = _CatalogState()
     pending_context = False
@@ -662,7 +663,12 @@ def read_rollout(path: Path | str) -> RolloutObservation | None:
                 elif not isinstance(payload, dict):
                     continue
                 elif kind == "session_meta":
+                    # WHY: A subagent fork can replay its parent's session header at
+                    # startup. The replay must not replace the rollout's child identity.
+                    if forked_parent_id is not None and _field(payload, "id") == forked_parent_id:
+                        continue
                     session = _session_meta(path, payload)
+                    forked_parent_id = _field(payload, "forked_from_id") if session.is_subagent else None
                     catalog_in_session = turn_in_session = pending_context = False
                     compacted_catalog = None
                 elif kind == "world_state" and compacted_catalog is not None:

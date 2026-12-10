@@ -17,7 +17,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -28,6 +28,7 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 from profiles import rollout_codex as rc  # noqa: E402
 from profiles.drift_check import (  # noqa: E402
+    EXIT_BLIND,
     EXIT_CANNOT_EVALUATE,
     EXIT_CLEAN,
     EXIT_DRIFT,
@@ -340,6 +341,46 @@ def test_blindness_past_the_threshold_escalates_and_dates_itself(
     assert dc.run(path, max_blind_days=30) == dc.EXIT_BLIND
     out = capsys.readouterr().out
     assert "64d" in out, "the report must say how long it has been blind"
+
+
+@pytest.mark.parametrize(
+    "cwd, ages, expected_code, expected_finding",
+    [
+        (None, (45, 3, None), EXIT_CANNOT_EVALUATE, "3d ago"),
+        (None, (45, 23, None), EXIT_BLIND, "23d ago"),
+        (None, (None, None), EXIT_BLIND, "never been successfully observed"),
+        ("oldest", (45, 3), EXIT_BLIND, "45d ago"),
+        ("second", (45, 3), EXIT_CANNOT_EVALUATE, "3d ago"),
+        ("absent", (45, 3), EXIT_BLIND, "never been successfully observed"),
+    ],
+)
+def test_blindness_clock_uses_most_recent_valid_baseline_in_scope(
+        tmp_path, capsys, monkeypatch, cwd, ages, expected_code, expected_finding):
+    import profiles.drift_check as dc
+
+    monkeypatch.setattr(rc, "default_sessions_root", lambda: tmp_path / "empty-sessions")
+    path = tmp_path / "baseline.json"
+    now = datetime.now(timezone.utc)
+    scopes = ("oldest", "second", "third")
+    store = {
+        str(tmp_path / scope): {
+            "harness_build": "example", "surface": rc.SURFACE_TUI,
+            "observed_at": (now - timedelta(days=age)).isoformat() if age is not None else 123,
+        }
+        for scope, age in zip(scopes, ages)
+    }
+    before = json.dumps(store)
+    path.write_text(before)
+    args = ["--baseline", str(path), "--json", "--max-blind-days", "14", "--update"]
+    if cwd is not None:
+        args.extend(["--cwd", str(tmp_path / cwd)])
+
+    assert dc.main(args) == expected_code
+    report = json.loads(capsys.readouterr().out)
+    assert report["state"] == ("blind" if expected_code == dc.EXIT_BLIND else "cannot-evaluate")
+    assert any(expected_finding in finding for finding in report["findings"])
+    assert report["observed"] is None
+    assert path.read_text() == before
 
 
 def test_blindness_is_opt_in_so_ad_hoc_runs_are_unaffected(tmp_path, monkeypatch):
@@ -943,23 +984,27 @@ def test_observation_timestamp_overrides_old_startup_filename(tmp_path, monkeypa
     assert dc.run(baseline, max_blind_days=14) == EXIT_CLEAN
 
 
-def test_baseline_age_accepts_aware_iso_timestamp():
+def test_baseline_age_accepts_aware_iso_timestamp(tmp_path):
     import profiles.drift_check as dc
     from datetime import timezone
 
     baseline = Baseline.from_observation(rc.read_rollout(FOK45))
     baseline.observed_at = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()
-    assert dc._days_blind(baseline) == 2
+    path = tmp_path / "baseline.json"
+    dc._write(path, {"example": baseline})
+    assert dc._days_blind(path, None) == 2
 
 
-def test_baseline_age_respects_timezone_offset():
+def test_baseline_age_respects_timezone_offset(tmp_path):
     import profiles.drift_check as dc
     from datetime import timezone
 
     baseline = Baseline.from_observation(rc.read_rollout(FOK45))
     zone = timezone(timedelta(hours=12))
     baseline.observed_at = (datetime.now(zone) - timedelta(hours=25)).isoformat()
-    assert dc._days_blind(baseline) == 1
+    path = tmp_path / "baseline.json"
+    dc._write(path, {"example": baseline})
+    assert dc._days_blind(path, None) == 1
 
 
 @pytest.mark.parametrize('error_age', [None, -1])

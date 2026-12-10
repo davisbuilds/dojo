@@ -126,7 +126,7 @@ def _observation_stamp(obs: rc.RolloutObservation) -> str:
 
 
 def _timestamp(value: str | None) -> datetime | None:
-    if not value:
+    if not isinstance(value, str) or not value:
         return None
     try:
         parsed = (datetime.strptime(value, "%Y-%m-%dT%H-%M")
@@ -137,17 +137,12 @@ def _timestamp(value: str | None) -> datetime | None:
     return parsed if parsed.tzinfo is not None else parsed.astimezone()
 
 
-def _age_days(value: str | None) -> int | None:
-    when = _timestamp(value)
+def _age_days(when: datetime | None) -> int | None:
     return (datetime.now(timezone.utc) - when).days if when is not None else None
 
 
 def _observation_age_days(obs: rc.RolloutObservation) -> int | None:
-    return _age_days(_observation_stamp(obs))
-
-
-def _days_blind(baseline: Baseline | None) -> int | None:
-    return _age_days(baseline.observed_at) if baseline is not None else None
+    return _age_days(_timestamp(_observation_stamp(obs)))
 
 
 def load_store(path: Path) -> dict[str, Baseline]:
@@ -179,11 +174,11 @@ def load_store(path: Path) -> dict[str, Baseline]:
     return {cwd: Baseline(**data) for cwd, data in raw.items()}
 
 
-def load_baseline(path: Path, cwd: str | None = None) -> Baseline | None:
-    store = load_store(path)
-    if cwd is not None:
-        return store.get(cwd)
-    return next(iter(store.values())) if len(store) == 1 else None
+def _days_blind(path: Path, cwd: str | None) -> int | None:
+    timestamps = (_timestamp(baseline.observed_at)
+                  for directory, baseline in load_store(path).items()
+                  if cwd is None or directory == cwd)
+    return _age_days(max((stamp for stamp in timestamps if stamp is not None), default=None))
 
 
 def _ceiling_explains(previous: Baseline, current: Baseline, demand_delta: int) -> bool:
@@ -366,7 +361,7 @@ def run(baseline_path: Path, *, cwd: str | None = None, update: bool = False,
     # runs through this one gate. Guarding only the no-rollout branch let a degraded
     # classifier and an idle machine re-reading an old rollout compare clean forever.
     def blind_or(state: str, findings: list[str], code: int) -> int:
-        blind_days = _days_blind(load_baseline(read_path, cwd))
+        blind_days = _days_blind(read_path, cwd)
         if max_blind_days is not None and (
                 blind_days is None or blind_days > max_blind_days):
             findings = findings + [
