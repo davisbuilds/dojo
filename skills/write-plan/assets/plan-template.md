@@ -11,12 +11,17 @@ readiness: draft
 
 # Topic Title Plan
 
+Optional scaffold: keep, rename, combine, or omit sections and task fields to
+serve the work. Reuse shared observations and proof instead of repeating every
+field per task. Use the high-risk addendum where its concerns apply.
+
 ## Goal
 
 State the accepted outcome and link its contract or ticket when available. A
-clear conversation can supply the target for routine work; do not create a new
-spec solely for this link. Every `Done When` traces to that accepted outcome.
-High-risk plans link a ready high-risk spec as required by the addendum.
+clear conversation can supply a sufficient target; a separate spec is optional.
+Completion criteria trace to the accepted outcome. An explicitly linked spec
+may remain draft while the plan develops; a ready high-risk plan requires its
+linked spec to be high-risk and ready.
 
 ## Scope
 
@@ -40,13 +45,13 @@ For tasks touching existing or coupled code, trace the ground before prescribing
 - Data/call path the change rides on (who calls what, what state flows where).
 - The thinnest seam that satisfies the contract.
 - Every sibling, alternate, upstream/downstream, error, and ported path that must
-  preserve the same property; give each a `Done When` or explicit out-of-scope note.
+  preserve the same property; give each a completion criterion or scope exclusion.
 - Resolve current questions by reading/grepping before writing steps. A risk is
   an irreducible future uncertainty, not a lookup deferred to execution.
-- For each task that edits existing code, add `**Assumptions Verified**` in that
-  task: cite the exact target file/symbol and observed behavior. Label any
-  neighboring precedent as `Research Context`, not target verification. Reuse
-  shared evidence with links instead of duplicating it in every task.
+- Ground existing-code changes in the exact target file/symbol and observed
+  behavior. Neighboring precedent supplies research context, not target
+  verification. Record shared evidence here or link it from affected tasks;
+  the example task fields below are optional.
 
 Use this section for shared grounding; omit it when the task blocks already
 contain the relevant evidence or the work is self-contained.
@@ -67,12 +72,13 @@ Describe the concrete outcome of this task.
 
 **Dependencies**
 
-None
+Name actual dependencies, if any. Distinguish open decisions from work that
+can proceed independently.
 
 **Assumptions Verified**
 
-- Required when `**Files**` includes `Modify:`: `path/to/existing.file:line`
-  contains the observed behavior that makes this exact cut correct.
+- For existing-code changes: cite the exact target and observed behavior that
+  supports this cut, or link shared grounding recorded above.
 - For create-only work, omit this marker or label useful cross-file precedent as
   `Research Context`; do not invent a target-file citation.
 
@@ -112,6 +118,12 @@ Include only when this task creates or changes tests:
 | Requirement | Proof command | Expected signal |
 | --- | --- | --- |
 | Requirement description | `command` | Deterministic pass signal |
+
+Before readiness or dependent execution, complete a fresh independent agent
+review, resolve material blockers, and have the reviewer verify substantive
+fixes. Unrelated investigation and drafting can continue. Material revisions,
+including changes to acceptance or proof, call for another fresh review; trivial
+editorial updates do not. Keep a concise result or link when useful.
 
 ## Handoff
 

@@ -18,15 +18,25 @@ conversation, or existing contract can establish the target.
   Sequence actual dependencies and relevant verification using the canonical
   skill's grounding guidance.
 - Save the requested plan at `docs/plans/YYYY-MM-DD-<topic>-plan.md` or update
-  the existing plan. Use `assets/plan-template.md`, resolved author metadata,
-  and the canonical risk classification.
-- For `high`, link a ready high-risk spec, consult the high-risk reference and
-  addendum, preserve traceability/authority/recovery/empirical gates, and complete
-  validation and critique closure before setting `readiness: ready`. Reuse the
-  existing high-risk contract; do not downgrade it to avoid these requirements.
+  the existing plan. Adapt `assets/plan-template.md` if useful, resolve author metadata,
+  and classify the actual risk.
+- For `high`, consult relevant high-risk guidance and review actual authority,
+  recovery, compatibility, and proof concerns. Reuse a sufficient accepted
+  contract; no separate spec or fixed review layout is required. Linked draft
+  specs and plans may develop together. Before marking a high-risk plan ready,
+  resolve material blockers and ensure an explicitly linked spec is high and
+  ready. Review does not grant operational approval.
 - Run `python3 <skill-dir>/scripts/validate_plan.py docs/plans/<filename>.md`.
   The validator resolves paths from the target plan's Git root; use `--repo-root`
-  for relocated artifacts. Fix schema errors and assess advisories on their merits.
+  for relocated artifacts. Fix mechanical integrity errors; use review to judge
+  feasibility and evidence.
+- After drafting either routine or high-risk artifacts, launch a fresh independent
+  review agent with the artifact, accepted requirements, source, and evidence in
+  fresh context. Before readiness or dependent execution, complete review, resolve
+  material blockers, and have the reviewer verify substantive fixes. Unrelated
+  investigation and drafting can continue. Material revisions, including changes
+  to acceptance or proof, require another fresh review; trivial editorial updates
+  do not restart review.
 
 Report the plan and meaningful readiness limits. A handoff section is optional;
 there is no compulsory review menu or exact closing phrase. A plan-only request

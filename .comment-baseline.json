@@ -37,8 +37,6 @@
     "skills/skill-standardizer/scripts/skill_standardizer_lib.py": 80,
     "skills/theme-factory/assets/theme-template.html": 6,
     "skills/theme-factory/scripts/generate_css.py": 2,
-    "skills/write-plan/scripts/validate_plan.py": 29,
-    "skills/write-spec/scripts/validate_spec.py": 15,
     "tests/test_evidence_filter.py": 4
   }
 }

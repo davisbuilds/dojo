@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -10,370 +11,303 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT_PATH = REPO_ROOT / "skills" / "write-plan" / "scripts" / "validate_plan.py"
+PLAN_BODY = """# One export per request
 
+The accepted ticket defines one publication per request key. The present lookup
+happens after publication, so retry can duplicate the side effect. Move the key
+lookup before publication and commit the key alongside the published result.
 
-def load_module():
-    spec = importlib.util.spec_from_file_location("validate_plan", SCRIPT_PATH)
-    module = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-def test_modern_plan_frontmatter_requires_resolved_author(tmp_path: Path) -> None:
-    module = load_module()
-    base = {
-        "date": "2026-07-22",
-        "topic": "example",
-        "stage": "plan",
-        "status": "draft",
-        "source": "test",
-        "risk_profile": "routine",
-        "readiness": "draft",
-    }
-
-    missing = module.validate_frontmatter(base, "plan", False, tmp_path / "plan.md")
-    unresolved = module.validate_frontmatter(
-        {**base, "author": "<agent>"}, "plan", False, tmp_path / "plan.md"
-    )
-
-    assert "Missing required frontmatter key: author" in missing
-    assert "Frontmatter 'author' must name the producing agent" in unresolved
-
-
-def test_legacy_plan_frontmatter_remains_valid_without_author(tmp_path: Path) -> None:
-    module = load_module()
-    frontmatter = {
-        "date": "2026-07-22",
-        "topic": "example",
-        "stage": "plan",
-        "status": "draft",
-        "source": "test",
-    }
-
-    assert module.validate_frontmatter(
-        frontmatter, "plan", False, tmp_path / "plan.md"
-    ) == []
-
-
-def plan_body(
-    files: str,
-    markers: str = "",
-    implementation_steps: str = "1. Make the agreed change.",
-) -> str:
-    return f"""# Grounding Example Plan
-
-## Goal
-
-Deliver the agreed outcome.
-
-## Scope
-
-In scope: the agreed outcome.
-
-## Assumptions And Constraints
-
-- Keep the implementation small.
-
-## Task Breakdown
-
-### Task 1: Update the example
-
-**Objective**
-
-Make the example behave as agreed.
-
-**Files**
-
-{files}
-
-**Dependencies**
-
-None
-
-**Implementation Steps**
-
-{implementation_steps}
-
-**Verification**
-
-- Run: `true`
-- Expect: command succeeds.
-
-**Done When**
-
-- The example behaves as agreed.
-
-{markers}
-## Risks And Mitigations
-
-- Risk: an external dependency is unavailable.
-  Mitigation: report a clear failure.
-
-## Verification Matrix
-
-| Requirement | Proof command | Expected signal |
-| --- | --- | --- |
-| Example works | `true` | command succeeds |
-
-## Handoff
-
-1. Execute the task.
+Observe the destination and both responses after interrupting a client. The
+retry must reuse the identifier and the destination must contain one export.
+Also submit a different key and observe a second export. Keep the operation
+read-only during verification of the destination's export count.
 """
+SPEC_PATH = "docs/specs/exports-spec.md"
 
 
-def write_plan(tmp_path: Path, files: str, markers: str = "") -> Path:
-    path = tmp_path / "grounding-example-plan.md"
+def write_plan(
+    root: Path,
+    body: str = PLAN_BODY,
+    *,
+    readiness: str = "ready",
+    risk: str = "high",
+    spec: str | None = None,
+) -> Path:
+    path = root / "docs" / "plans" / "exports-plan.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    metadata = (
+        "---\ndate: 2026-07-27\nauthor: test-agent\ntopic: exports\nstage: plan\n"
+        f"status: draft\nrisk_profile: {risk}\nreadiness: {readiness}\n"
+    )
+    if spec is not None:
+        metadata += f"spec: {spec}\n"
+    path.write_text(metadata + "---\n\n" + body, encoding="utf-8")
+    return path
+
+
+def write_spec(
+    root: Path, readiness: str = "ready", risk: str = "high", body: str = "- SC-01: One export."
+) -> Path:
+    path = root / SPEC_PATH
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
-        "---\n"
-        "date: 2026-07-11\n"
-        "topic: grounding-example\n"
-        "stage: plan\n"
-        "status: draft\n"
-        "source: test\n"
-        "---\n\n"
-        + plan_body(files, markers),
+        "---\ndate: 2026-07-27\nauthor: test-agent\ntopic: exports\nstage: spec\n"
+        f"status: draft\nrisk_profile: {risk}\nreadiness: {readiness}\n---\n\n{body}",
         encoding="utf-8",
     )
     return path
 
 
-def test_existing_code_task_without_grounding_marker_is_advisory() -> None:
-    module = load_module()
-
-    advisories = module.collect_advisories(
-        plan_body("- Modify: `src/example.py`")
-    )
-
-    assert advisories == [
-        "Task 1: Update the example: modifies existing code but has no "
-        "**Assumptions Verified** marker"
-    ]
-
-
-def test_create_only_task_needs_no_grounding_marker() -> None:
-    module = load_module()
-
-    assert module.collect_advisories(plan_body("- Create: `src/example.py`")) == []
-
-
-def test_test_changing_task_without_discovery_marker_is_advisory() -> None:
-    module = load_module()
-
-    advisories = module.collect_advisories(
-        plan_body(
-            "- Test: `tests/test_example.py`",
-            "**Assumptions Verified**\n\n- Existing behavior is verified.\n\n",
-        )
-    )
-
-    assert advisories == [
-        "Task 1: Update the example: changes tests but has no "
-        "**Test Discovery Verified** marker"
-    ]
-
-
-def test_explicit_grounding_and_discovery_markers_suppress_advisories() -> None:
-    module = load_module()
-
-    markers = """**Assumptions Verified**
-
-- `src/example.py:12` is the edited seam.
-
-**Test Discovery Verified**
-
-- `pytest tests/test_example.py -q` runs the literal test file.
-
-"""
-
-    assert module.collect_advisories(
-        plan_body(
-            "- Modify: `src/example.py`\n- Test: `tests/test_example.py`", markers
-        )
-    ) == []
-
-
-def test_marker_mentions_in_task_prose_do_not_suppress_advisories() -> None:
-    module = load_module()
-
-    advisories = module.collect_advisories(
-        plan_body(
-            "- Modify: `src/example.py`\n- Test: `tests/test_example.py`",
-            implementation_steps=(
-                "1. Add `**Assumptions Verified**` to the plan template.\n"
-                "2. Add `**Test Discovery Verified**` to the plan template."
-            ),
-        )
-    )
-
-    assert advisories == [
-        "Task 1: Update the example: modifies existing code but has no "
-        "**Assumptions Verified** marker",
-        "Task 1: Update the example: changes tests but has no "
-        "**Test Discovery Verified** marker",
-    ]
-
-
-def test_inline_marker_sections_suppress_advisories() -> None:
-    module = load_module()
-
-    markers = """**Assumptions Verified**: `src/example.py:12` is the seam.
-
-**Test Discovery Verified**: `pytest tests/test_example.py -q` runs the test.
-
-"""
-
-    assert module.collect_advisories(
-        plan_body(
-            "- Modify: `src/example.py`\n- Test: `tests/test_example.py`", markers
-        )
-    ) == []
-
-
-def test_advisories_do_not_change_a_valid_plan_exit_status(tmp_path: Path) -> None:
-    path = write_plan(tmp_path, "- Modify: `src/example.py`")
-
-    proc = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), str(path), "--strict-filename"],
+def run_plan(
+    path: Path, *args: str, cwd: Path | None = None
+) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(SCRIPT_PATH), str(path), *args],
+        cwd=cwd,
         capture_output=True,
         text=True,
     )
 
-    assert proc.returncode == 0
-    assert f"PASS: {path}" in proc.stdout
-    assert "ADVISORY" in proc.stdout
-    assert "**Assumptions Verified**" in proc.stdout
+
+@pytest.mark.parametrize("risk", ["routine", "high"])
+def test_plan_accepts_compact_prose_with_accepted_ticket_and_no_spec(
+    risk: str, tmp_path: Path
+) -> None:
+    path = write_plan(tmp_path, risk=risk)
+
+    result = run_plan(path)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.strip() == f"PASS: {path}"
+    assert result.stderr == ""
 
 
-def test_degenerate_done_when_language_is_advisory() -> None:
-    module = load_module()
-    body = plan_body("- Create: `src/example.py`").replace(
-        "- The example behaves as agreed.",
-        "- The output is not empty and the command completes.",
+def test_draft_high_risk_plan_accepts_draft_spec_but_ready_plan_rejects_it(tmp_path: Path) -> None:
+    write_spec(tmp_path, readiness="draft")
+    path = write_plan(tmp_path, readiness="draft", spec=SPEC_PATH)
+
+    draft = run_plan(path, "--repo-root", str(tmp_path))
+    path = write_plan(tmp_path, readiness="ready", spec=SPEC_PATH)
+    ready = run_plan(path, "--repo-root", str(tmp_path))
+
+    assert draft.returncode == 0, draft.stdout + draft.stderr
+    assert ready.returncode == 1
+    assert "linked spec with readiness: ready" in ready.stdout
+
+    write_spec(tmp_path, readiness="ready")
+    promoted = run_plan(path, "--repo-root", str(tmp_path))
+    assert promoted.returncode == 0, promoted.stdout + promoted.stderr
+
+
+def test_ready_high_risk_plan_rejects_an_explicit_routine_spec(tmp_path: Path) -> None:
+    write_spec(tmp_path, risk="routine")
+    result = run_plan(write_plan(tmp_path, spec=SPEC_PATH), "--repo-root", str(tmp_path))
+
+    assert result.returncode == 1
+    assert "linked spec with risk_profile: high" in result.stdout
+
+
+def test_missing_explicit_link_is_checked_on_routine_draft(tmp_path: Path) -> None:
+    path = write_plan(tmp_path, risk="routine", readiness="draft", spec=SPEC_PATH)
+
+    result = run_plan(path, "--repo-root", str(tmp_path))
+
+    assert result.returncode == 1
+    assert f"linked spec does not exist: {SPEC_PATH}" in result.stdout
+
+
+def test_linked_spec_target_must_be_a_readable_markdown_artifact(tmp_path: Path) -> None:
+    spec_path = write_spec(tmp_path)
+    spec_path.write_text("Unrelated notes without frontmatter.", encoding="utf-8")
+    path = write_plan(tmp_path, spec=SPEC_PATH)
+
+    result = run_plan(path, "--repo-root", str(tmp_path))
+
+    assert result.returncode == 1
+    assert "linked spec has invalid frontmatter" in result.stdout
+
+
+def test_explicit_link_reports_duplicate_declarations_in_linked_spec(tmp_path: Path) -> None:
+    write_spec(tmp_path, body="- SC-01: One export.\n- SC-01: Logs use the same key.")
+    path = write_plan(tmp_path, spec=SPEC_PATH)
+
+    result = run_plan(path, "--repo-root", str(tmp_path))
+
+    assert result.returncode == 1
+    assert "linked spec has duplicate contract ID SC-01" in result.stdout
+
+
+@pytest.mark.parametrize("escape", ["../outside-spec.md", "absolute", "jump/outside-spec.md"])
+def test_explicit_spec_path_cannot_escape_repository(escape: str, tmp_path: Path) -> None:
+    root = tmp_path / "repo"
+    root.mkdir()
+    outside = tmp_path / "outside-spec.md"
+    outside.write_text(write_spec(root).read_text(encoding="utf-8"), encoding="utf-8")
+    (root / "jump").symlink_to(tmp_path, target_is_directory=True)
+    path = write_plan(root, spec=str(outside) if escape == "absolute" else escape)
+
+    result = run_plan(path, "--repo-root", str(root))
+
+    assert result.returncode == 1
+    assert "frontmatter 'spec' must be repository-relative" in result.stdout
+
+
+def test_task_blocks_and_numbered_dependencies_are_optional_but_checked(tmp_path: Path) -> None:
+    tasks = (
+        "\n## Task 1: Record the publication key\n\n"
+        "Store the key with the result.\n\n"
+        "### Task 2: Retry the export\n\n"
+        "**Dependencies**: Task 1\n"
+    )
+    path = write_plan(tmp_path, PLAN_BODY + tasks)
+
+    valid = run_plan(path)
+    write_plan(tmp_path, PLAN_BODY + tasks.replace("Task 1\n", "Task 9\n"))
+    dangling = run_plan(path)
+    write_plan(tmp_path, PLAN_BODY + tasks + "\n### Task 01: Duplicate\n")
+    duplicate = run_plan(path)
+
+    assert valid.returncode == 0, valid.stdout + valid.stderr
+    assert dangling.returncode == 1
+    assert "unknown dependency Task 9" in dangling.stdout
+    assert duplicate.returncode == 1
+    assert "duplicate task number Task 1" in duplicate.stdout
+
+
+@pytest.mark.parametrize("closing_heading", ["### Follow-up", "## Follow-up"])
+def test_nested_headings_keep_fields_in_their_task(
+    closing_heading: str, tmp_path: Path
+) -> None:
+    target = tmp_path / "export.py"
+    target.write_text("exports = []\n", encoding="utf-8")
+    body = (
+        PLAN_BODY + "\n### Task 1: Reserve the key\n\n"
+        "### Task 2: Publish the export\n\n"
+        "#### Context\n\n**Dependencies**: Task 1\n\n"
+        "#### Existing implementation\n\nThe older ticket discussed Task 99.\n\n"
+        "**Files**\n\n- Modify: `export.py`\n\n"
+        f"{closing_heading}\n\n**Dependencies**: Task 404 in a separate project.\n"
+    )
+    path = write_plan(tmp_path, body)
+
+    valid = run_plan(path, "--repo-root", str(tmp_path))
+    target.unlink()
+    write_plan(tmp_path, body.replace("**Dependencies**: Task 1", "**Dependencies**: Task 9"))
+    invalid = run_plan(path, "--repo-root", str(tmp_path))
+
+    assert valid.returncode == 0, valid.stdout + valid.stderr
+    assert invalid.returncode == 1, invalid.stdout + invalid.stderr
+    assert "Task 2: unknown dependency Task 9" in invalid.stdout
+    assert "Task 2: missing modified file: export.py" in invalid.stdout
+    assert "Task 99" not in invalid.stdout
+    assert "Task 404" not in invalid.stdout
+
+
+def test_task_like_examples_and_prose_are_not_reference_declarations(tmp_path: Path) -> None:
+    path = write_plan(
+        tmp_path,
+        PLAN_BODY + "\n## Task 1: Record the publication key\n"
+        "Ticket history mentions Task 9.\n\n"
+        "```markdown\n## Task 1: Sample only\n**Dependencies**: Task 10\n```\n",
     )
 
-    advisories = module.collect_advisories(body)
+    result = run_plan(path)
 
-    assert any("pinned magnitude" in advisory for advisory in advisories)
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
-def test_pinned_done_when_threshold_is_not_degenerate() -> None:
-    module = load_module()
-    body = plan_body("- Create: `src/example.py`").replace(
-        "- The example behaves as agreed.",
-        "- At least 95 of 100 fixtures produce the expected result.",
+def test_modified_files_resolve_and_future_create_paths_are_allowed(tmp_path: Path) -> None:
+    target = tmp_path / "publish.py"
+    target.write_text("def publish(): pass\n", encoding="utf-8")
+    (tmp_path / "export.py").write_text("exports = []\n", encoding="utf-8")
+    body = (
+        PLAN_BODY + "\n### Task 1: Persist the key\n\n**Files**\n\n"
+        "- Modify: `export.py`, `publish.py` (update `publish`)\n"
+        "- Create: `ledger.py`\n- Test: `tests/test_export.py`\n"
+    )
+    path = write_plan(tmp_path, body, readiness="draft", risk="routine")
+
+    valid = run_plan(path, "--repo-root", str(tmp_path))
+    target.unlink()
+    missing = run_plan(path, "--repo-root", str(tmp_path))
+
+    assert valid.returncode == 0, valid.stdout + valid.stderr
+    assert missing.returncode == 1
+    assert "missing modified file: publish.py" in missing.stdout
+
+
+def test_modified_file_path_cannot_escape_repository(tmp_path: Path) -> None:
+    root = tmp_path / "repo"
+    root.mkdir()
+    (tmp_path / "export.py").write_text("exports = []\n", encoding="utf-8")
+    (root / "export.py").symlink_to(tmp_path / "export.py")
+    path = write_plan(
+        root, PLAN_BODY + "\n### Task 1: Persist the key\n\n**Files**\n\n- Modify: `export.py`\n"
     )
 
-    assert module.collect_advisories(body) == []
+    result = run_plan(path, "--repo-root", str(root))
+
+    assert result.returncode == 1
+    assert "invalid repository path: export.py" in result.stdout
 
 
-def test_done_when_advisory_does_not_scan_later_plan_sections() -> None:
-    module = load_module()
-    body = plan_body("- Create: `src/example.py`").replace(
-        "- The example behaves as agreed.",
-        "- At least 95 of 100 fixtures produce the expected result.",
-    ).replace(
-        "- Risk: an external dependency is unavailable.",
-        "- Risk: deployment completes before monitoring attaches.",
+def test_traceability_checks_explicit_references_without_requiring_id_coverage(tmp_path: Path) -> None:
+    unknown_id = "SC-99"
+    write_spec(
+        tmp_path,
+        body="- SC-01: One export.\n- SC-02: Distinct keys differ.\n"
+        f"The old checklist mentioned {unknown_id} as an example.",
     )
-
-    assert module.collect_advisories(body) == []
-
-
-def test_external_tool_step_without_behavior_measured_is_advisory() -> None:
-    module = load_module()
-    body = plan_body(
-        "- Create: `src/example.py`",
-        implementation_steps="1. Run `tmux new -d -s work` and confirm the pane.",
+    body = (
+        PLAN_BODY + "\n### Task 1: Persist the key\n\n## Traceability\n\n"
+        "| Expectation | Work | Observation |\n| --- | --- | --- |\n"
+        "| SC-01 | Task 1 | Observe the export. |\n"
     )
+    path = write_plan(tmp_path, body, spec=SPEC_PATH)
 
-    advisories = module.collect_advisories(body)
+    valid = run_plan(path, "--repo-root", str(tmp_path))
+    write_plan(tmp_path, body.replace("| SC-01 | Task 1 |", f"| {unknown_id} | Task 9 |"), spec=SPEC_PATH)
+    invalid = run_plan(path, "--repo-root", str(tmp_path))
 
-    assert any(
-        "tmux" in advisory and "**Behavior Measured**" in advisory
-        for advisory in advisories
-    )
-
-
-def test_behavior_measured_marker_suppresses_external_tool_advisory() -> None:
-    module = load_module()
-    body = plan_body(
-        "- Create: `src/example.py`",
-        markers="**Behavior Measured**\n\n- `tmux -V` -> `tmux 3.4`\n\n",
-        implementation_steps="1. Run `tmux new -d -s work` and confirm the pane.",
-    )
-
-    assert all(
-        "**Behavior Measured**" not in advisory
-        for advisory in module.collect_advisories(body)
-    )
+    assert valid.returncode == 0, valid.stdout + valid.stderr
+    assert invalid.returncode == 1
+    assert f"unknown linked spec ID {unknown_id}" in invalid.stdout
+    assert "traceability references unknown Task 9" in invalid.stdout
 
 
-def test_hyphenated_tool_names_are_not_external_tool_invocations() -> None:
-    module = load_module()
-    body = plan_body(
-        "- Create: `src/example.py`",
-        implementation_steps=(
-            "1. Wire the `gh-commit-push-pr` skill; read `codex-rs/core/lib.rs`,\n"
-            "   `codex-primary-runtime`, and `codex-tui-clipped.json`."
-        ),
-    )
+def test_external_repository_root_discovers_from_plan_path(tmp_path: Path) -> None:
+    repo = tmp_path / "consumer"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    write_spec(repo)
+    path = write_plan(repo, spec=SPEC_PATH)
 
-    assert all(
-        "**Behavior Measured**" not in advisory
-        for advisory in module.collect_advisories(body)
-    )
+    result = run_plan(path, "--strict-filename", cwd=REPO_ROOT)
+
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
-def test_internal_only_task_has_no_external_tool_advisory() -> None:
-    module = load_module()
-    body = plan_body(
-        "- Create: `src/example.py`",
-        implementation_steps="1. Call the internal helper `render()` and assert output.",
-    )
+def test_missing_git_root_uses_cwd_and_can_be_overridden(tmp_path: Path) -> None:
+    repo = tmp_path / "project"
+    write_spec(repo)
+    path = write_plan(tmp_path / "handoff", spec=SPEC_PATH)
 
-    assert all(
-        "**Behavior Measured**" not in advisory
-        for advisory in module.collect_advisories(body)
-    )
+    from_project = run_plan(path, cwd=repo)
+    relocated = run_plan(path, "--repo-root", str(repo), cwd=tmp_path)
 
-
-def test_partition_only_done_when_is_advisory() -> None:
-    module = load_module()
-    body = plan_body("- Create: `src/example.py`").replace(
-        "- The example behaves as agreed.",
-        "- Only the legacy caller takes the old path.",
-    )
-
-    advisories = module.collect_advisories(body)
-
-    assert any("single branch" in advisory for advisory in advisories)
-
-
-def test_every_declared_done_when_is_advisory() -> None:
-    module = load_module()
-    body = plan_body("- Create: `src/example.py`").replace(
-        "- The example behaves as agreed.",
-        "- The manifest carries every declared `--runtime-executable`.",
-    )
-
-    advisories = module.collect_advisories(body)
-
-    assert any("vacuously true" in advisory for advisory in advisories)
+    assert from_project.returncode == 0, from_project.stdout + from_project.stderr
+    assert relocated.returncode == 0, relocated.stdout + relocated.stderr
 
 
 def test_discover_repo_root_survives_deleted_cwd(tmp_path: Path) -> None:
-    module = load_module()
-    plan = tmp_path / "docs" / "plans" / "example-plan.md"
-    plan.parent.mkdir(parents=True)
-    plan.write_text("placeholder", encoding="utf-8")
-
+    spec = importlib.util.spec_from_file_location("validate_plan", SCRIPT_PATH)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    plan = write_plan(tmp_path)
     deleted = tmp_path / "gone"
     deleted.mkdir()
     original = Path.cwd()
-    import os
-
     os.chdir(deleted)
     deleted.rmdir()
     try:
@@ -384,529 +318,22 @@ def test_discover_repo_root_survives_deleted_cwd(tmp_path: Path) -> None:
     assert root == plan.parent.resolve()
 
 
-def test_missing_plan_still_reports_a_validation_error_without_a_traceback(
-    tmp_path: Path,
-) -> None:
-    missing = tmp_path / "missing-plan.md"
+def test_missing_plan_still_reports_validation_error_without_traceback(tmp_path: Path) -> None:
+    path = tmp_path / "missing-plan.md"
 
-    proc = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), str(missing), "--strict-filename"],
-        capture_output=True,
-        text=True,
-    )
+    result = run_plan(path, "--strict-filename")
 
-    assert proc.returncode == 1
-    assert f"File not found: {missing}" in proc.stdout
-    assert "Traceback" not in proc.stderr
+    assert result.returncode == 1
+    assert f"File not found: {path}" in result.stdout
+    assert result.stderr == ""
 
 
-def test_non_markdown_binary_target_reports_a_validation_error_without_a_traceback(
-    tmp_path: Path,
-) -> None:
-    target = tmp_path / "not-a-plan.bin"
-    target.write_bytes(b"\xff\xfe")
+def test_non_markdown_binary_target_reports_validation_error_without_traceback(tmp_path: Path) -> None:
+    path = tmp_path / "not-a-plan.bin"
+    path.write_bytes(b"\xff\xfe")
 
-    proc = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), str(target)],
-        capture_output=True,
-        text=True,
-    )
+    result = run_plan(path)
 
-    assert proc.returncode == 1
-    assert f"Not a markdown file: {target}" in proc.stdout
-    assert "Traceback" not in proc.stderr
-
-
-def high_risk_addendum(blocking_findings: str = "none") -> str:
-    return f"""## High-Risk Readiness
-
-### Traceability
-
-| Contract ID | Task | Proof |
-| --- | --- | --- |
-| SC-01 | Task 0 | `pytest -q` |
-| EV-NEG-01 | Task 0 | `pytest -q` |
-| EV-REC-01 | Task 0 | `pytest -q` |
-| EV-CON-01 | Task 0 | `pytest -q` |
-| EV-LEG-01 | Task 0 | `pytest -q` |
-
-### Capability And Authority Map
-
-| Actor | Allowed | Forbidden | Effective-runtime proof |
-| --- | --- | --- | --- |
-| Worker | Assigned workspace | External sentinel | `pytest -q` |
-
-### Side Effects And Failure Windows
-
-| Effect | Before | After | Recovery |
-| --- | --- | --- | --- |
-| Remote mutation | No remote state | One durable result | Reconcile by identity |
-
-### Evidence Lifecycle
-
-| Evidence | Trusted producer | Created | Claim | Consumers | Freshness |
-| --- | --- | --- | --- | --- | --- |
-| Runtime probe | Isolated host | Task 0 | Boundary holds | Release gate | Runtime fingerprint |
-
-### Consumer Closure
-
-- Identity, retry, outcome, cadence, supersession, and compatibility consumers
-  update atomically in Task 0.
-
-### Lifecycle And Compatibility
-
-- Legacy state follows EV-LEG-01 before new state is accepted.
-
-### Execution Hooks
-
-- Dependency and lifecycle hooks are reviewed before privileged execution.
-
-### Capability Stop Gates
-
-- Task 0 stops unless direct, indirect, credential, and state-class probes pass.
-
-### Readiness Review
-
-- Deterministic validation: passed
-- Adversarial critique: complete
-- Closure critique: complete
-- Blocking findings: {blocking_findings}
-
-"""
-
-
-def high_risk_plan_body(
-    files: str,
-    dependencies: str = "None",
-    include_legacy_scenario: bool = True,
-) -> str:
-    body = plan_body(
-        files,
-        markers=(
-            "**Assumptions Verified**\n\n"
-            "- `src/example.py:1` is the boundary seam.\n\n"
-            "**Test Discovery Verified**\n\n"
-            "- `pytest tests/test_example.py -q` runs the boundary test.\n\n"
-        ),
-    ).replace("### Task 1:", "### Task 0:").replace(
-        "**Dependencies**\n\nNone", f"**Dependencies**\n\n{dependencies}"
-    )
-    addendum = high_risk_addendum()
-    if not include_legacy_scenario:
-        addendum = addendum.replace("| EV-LEG-01 | Task 0 | `pytest -q` |\n", "").replace(
-            "EV-LEG-01", "the legacy scenario"
-        )
-    return body.replace("## Risks And Mitigations", addendum + "## Risks And Mitigations")
-
-
-def write_high_risk_spec(root: Path, readiness: str = "ready") -> Path:
-    path = root / "docs" / "specs" / "example-spec.md"
-    path.parent.mkdir(parents=True)
-    path.write_text(
-        f"---\nrisk_profile: high\nreadiness: {readiness}\n---\n\n"
-        "- SC-01: boundary holds\n"
-        "- EV-NEG-01: forbidden path\n"
-        "- EV-REC-01: recovery path\n"
-        "- EV-CON-01: concurrent path\n"
-        "- EV-LEG-01: legacy path\n",
-        encoding="utf-8",
-    )
-    return path
-
-
-def write_complete_high_risk_plan(root: Path) -> Path:
-    target = root / "src" / "example.py"
-    target.parent.mkdir(parents=True)
-    target.write_text("boundary = True\n", encoding="utf-8")
-    plan = root / "docs" / "plans" / "example-plan.md"
-    plan.parent.mkdir(parents=True)
-    plan.write_text(
-        "---\n"
-        "date: 2026-07-27\n"
-        "author: gpt-5.6-sol\n"
-        "topic: example\n"
-        "stage: plan\n"
-        "status: draft\n"
-        "source: test\n"
-        "risk_profile: high\n"
-        "readiness: ready\n"
-        "spec: docs/specs/example-spec.md\n"
-        "---\n\n"
-        + high_risk_plan_body(
-            "- Modify: `src/example.py`\n- Test: `tests/test_example.py`"
-        ),
-        encoding="utf-8",
-    )
-    return plan
-
-
-def test_routine_plan_does_not_require_high_risk_sections(tmp_path: Path) -> None:
-    module = load_module()
-
-    assert module.validate_high_risk(
-        {}, plan_body("- Create: `src/example.py`"), tmp_path / "plan.md"
-    ) == []
-
-
-def test_high_risk_plan_requires_linked_spec_and_structured_addendum(
-    tmp_path: Path,
-) -> None:
-    module = load_module()
-
-    errors = module.validate_high_risk(
-        {"risk_profile": "high", "readiness": "draft"},
-        plan_body("- Modify: `src/example.py`"),
-        tmp_path / "plan.md",
-    )
-
-    assert any("spec" in error.lower() for error in errors)
-    assert any("High-Risk Readiness" in error for error in errors)
-
-
-def test_high_risk_plan_accepts_complete_addendum_and_spec_coverage(
-    tmp_path: Path,
-) -> None:
-    module = load_module()
-    write_high_risk_spec(tmp_path)
-    target = tmp_path / "src" / "example.py"
-    target.parent.mkdir(parents=True)
-    target.write_text("boundary = True\n", encoding="utf-8")
-
-    errors = module.validate_high_risk(
-        {
-            "risk_profile": "high",
-            "readiness": "ready",
-            "spec": "docs/specs/example-spec.md",
-        },
-        high_risk_plan_body("- Modify: `src/example.py`\n- Test: `tests/test_example.py`"),
-        tmp_path / "docs" / "plans" / "example-plan.md",
-        repo_root=tmp_path,
-    )
-
-    assert errors == []
-
-
-def test_cli_discovers_external_repository_root_from_plan_path(
-    tmp_path: Path,
-) -> None:
-    repo = tmp_path / "consumer"
-    repo.mkdir()
-    subprocess.run(
-        ["git", "init", "-q", str(repo)],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    write_high_risk_spec(repo)
-    plan = write_complete_high_risk_plan(repo)
-
-    proc = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), str(plan)],
-        capture_output=True,
-        text=True,
-    )
-
-    assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert f"PASS: {plan}" in proc.stdout
-
-
-def test_cli_uses_current_directory_when_plan_is_outside_git(
-    tmp_path: Path,
-) -> None:
-    repo = tmp_path / "consumer"
-    repo.mkdir()
-    write_high_risk_spec(repo)
-    plan = write_complete_high_risk_plan(repo)
-
-    proc = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), str(plan)],
-        cwd=repo,
-        capture_output=True,
-        text=True,
-    )
-
-    assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert f"PASS: {plan}" in proc.stdout
-
-
-def test_cli_explicit_repo_root_overrides_plan_location(tmp_path: Path) -> None:
-    repo = tmp_path / "consumer"
-    repo.mkdir()
-    write_high_risk_spec(repo)
-    plan = write_complete_high_risk_plan(repo)
-    artifacts = tmp_path / "artifacts"
-    artifacts.mkdir()
-    relocated_plan = artifacts / plan.name
-    relocated_plan.write_text(plan.read_text(encoding="utf-8"), encoding="utf-8")
-
-    proc = subprocess.run(
-        [
-            sys.executable,
-            str(SCRIPT_PATH),
-            str(relocated_plan),
-            "--repo-root",
-            str(repo),
-        ],
-        cwd=tmp_path,
-        capture_output=True,
-        text=True,
-    )
-
-    assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert f"PASS: {relocated_plan}" in proc.stdout
-
-
-def test_repository_path_resolution_rejects_escape(tmp_path: Path) -> None:
-    module = load_module()
-
-    assert module.resolve_repo_path("../outside.py", tmp_path) is None
-
-
-def test_high_risk_plan_reports_missing_spec_coverage_and_unknown_dependency(
-    tmp_path: Path,
-) -> None:
-    module = load_module()
-    write_high_risk_spec(tmp_path)
-    target = tmp_path / "src" / "example.py"
-    target.parent.mkdir(parents=True)
-    target.write_text("boundary = True\n", encoding="utf-8")
-
-    errors = module.validate_high_risk(
-        {
-            "risk_profile": "high",
-            "readiness": "draft",
-            "spec": "docs/specs/example-spec.md",
-        },
-        high_risk_plan_body(
-            "- Modify: `src/example.py`", dependencies="Task 9", include_legacy_scenario=False
-        ),
-        tmp_path / "docs" / "plans" / "example-plan.md",
-        repo_root=tmp_path,
-    )
-
-    assert any("EV-LEG-01" in error for error in errors)
-    assert any("unknown dependency Task 9" in error for error in errors)
-
-
-def test_high_risk_plan_requires_structured_readiness_tables(tmp_path: Path) -> None:
-    module = load_module()
-    write_high_risk_spec(tmp_path)
-    target = tmp_path / "src" / "example.py"
-    target.parent.mkdir(parents=True)
-    target.write_text("boundary = True\n", encoding="utf-8")
-    body = high_risk_plan_body("- Modify: `src/example.py`").replace(
-        "| Evidence | Trusted producer | Created | Claim | Consumers | Freshness |",
-        "Evidence lifecycle narrative",
-    )
-
-    errors = module.validate_high_risk(
-        {
-            "risk_profile": "high",
-            "readiness": "draft",
-            "spec": "docs/specs/example-spec.md",
-        },
-        body,
-        tmp_path / "docs" / "plans" / "example-plan.md",
-        repo_root=tmp_path,
-    )
-
-    assert any("Evidence Lifecycle table" in error for error in errors)
-
-
-def test_high_risk_plan_rejects_missing_modified_file(tmp_path: Path) -> None:
-    module = load_module()
-    write_high_risk_spec(tmp_path)
-
-    errors = module.validate_high_risk(
-        {
-            "risk_profile": "high",
-            "readiness": "draft",
-            "spec": "docs/specs/example-spec.md",
-        },
-        high_risk_plan_body("- Modify: `src/missing.py`"),
-        tmp_path / "docs" / "plans" / "example-plan.md",
-        repo_root=tmp_path,
-    )
-
-    assert any("missing modified file: src/missing.py" in error for error in errors)
-
-
-def test_high_risk_plan_requires_ready_linked_spec(tmp_path: Path) -> None:
-    module = load_module()
-    write_high_risk_spec(tmp_path, readiness="draft")
-    target = tmp_path / "src" / "example.py"
-    target.parent.mkdir(parents=True)
-    target.write_text("boundary = True\n", encoding="utf-8")
-
-    errors = module.validate_high_risk(
-        {
-            "risk_profile": "high",
-            "readiness": "draft",
-            "spec": "docs/specs/example-spec.md",
-        },
-        high_risk_plan_body("- Modify: `src/example.py`"),
-        tmp_path / "docs" / "plans" / "example-plan.md",
-        repo_root=tmp_path,
-    )
-
-    assert any("linked spec with readiness: ready" in error for error in errors)
-
-
-def write_legacy_high_risk_spec(root: Path, readiness: str = "ready") -> Path:
-    path = root / "docs" / "specs" / "legacy-spec.md"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        f"---\nrisk_profile: high\nreadiness: {readiness}\n---\n\n"
-        "- Allowed work succeeds.\n"
-        "- Forbidden work leaves no side effect.\n",
-        encoding="utf-8",
-    )
-    return path
-
-
-def legacy_high_risk_plan_body(files: str, dependencies: str = "None") -> str:
-    body = high_risk_plan_body(files, dependencies=dependencies)
-    for old, new in {
-        "SC-01": "session-authority",
-        "EV-NEG-01": "forbidden-path",
-        "EV-REC-01": "recovery-path",
-        "EV-CON-01": "concurrent-path",
-        "EV-LEG-01": "legacy-path",
-    }.items():
-        body = body.replace(old, new)
-    return body
-
-
-def test_legacy_high_risk_plan_with_idless_spec_is_accepted(tmp_path: Path) -> None:
-    module = load_module()
-    write_legacy_high_risk_spec(tmp_path)
-    target = tmp_path / "src" / "example.py"
-    target.parent.mkdir(parents=True)
-    target.write_text("boundary = True\n", encoding="utf-8")
-
-    errors = module.validate_high_risk(
-        {
-            "risk_profile": "high",
-            "readiness": "ready",
-            "spec": "docs/specs/legacy-spec.md",
-        },
-        legacy_high_risk_plan_body(
-            "- Modify: `src/example.py`\n- Test: `tests/test_example.py`"
-        ),
-        tmp_path / "docs" / "plans" / "legacy-plan.md",
-        repo_root=tmp_path,
-    )
-
-    assert errors == []
-
-
-def test_legacy_high_risk_plan_requires_named_traceability_rows(tmp_path: Path) -> None:
-    module = load_module()
-    write_legacy_high_risk_spec(tmp_path)
-    target = tmp_path / "src" / "example.py"
-    target.parent.mkdir(parents=True)
-    target.write_text("boundary = True\n", encoding="utf-8")
-
-    body = legacy_high_risk_plan_body(
-        "- Modify: `src/example.py`\n- Test: `tests/test_example.py`"
-    )
-    for surface in (
-        "session-authority",
-        "forbidden-path",
-        "recovery-path",
-        "concurrent-path",
-        "legacy-path",
-    ):
-        body = body.replace(f"| {surface} | Task 0 | `pytest -q` |\n", "")
-
-    errors = module.validate_high_risk(
-        {
-            "risk_profile": "high",
-            "readiness": "ready",
-            "spec": "docs/specs/legacy-spec.md",
-        },
-        body,
-        tmp_path / "docs" / "plans" / "legacy-plan.md",
-        repo_root=tmp_path,
-    )
-
-    assert any("trace named contract surfaces" in error for error in errors)
-
-
-def test_high_risk_plan_inventing_ids_against_idless_spec_fails(tmp_path: Path) -> None:
-    module = load_module()
-    write_legacy_high_risk_spec(tmp_path)
-    target = tmp_path / "src" / "example.py"
-    target.parent.mkdir(parents=True)
-    target.write_text("boundary = True\n", encoding="utf-8")
-
-    errors = module.validate_high_risk(
-        {
-            "risk_profile": "high",
-            "readiness": "ready",
-            "spec": "docs/specs/legacy-spec.md",
-        },
-        high_risk_plan_body(
-            "- Modify: `src/example.py`\n- Test: `tests/test_example.py`"
-        ),
-        tmp_path / "docs" / "plans" / "legacy-plan.md",
-        repo_root=tmp_path,
-    )
-
-    assert any("references unknown linked spec ID" in error for error in errors)
-    assert not any("must define SC-NN" in error for error in errors)
-
-
-def test_high_risk_plan_rejects_unknown_traceability_task(tmp_path: Path) -> None:
-    module = load_module()
-    write_high_risk_spec(tmp_path)
-    target = tmp_path / "src" / "example.py"
-    target.parent.mkdir(parents=True)
-    target.write_text("boundary = True\n", encoding="utf-8")
-    body = high_risk_plan_body("- Modify: `src/example.py`").replace(
-        "| SC-01 | Task 0 |", "| SC-01 | Task 9 |"
-    )
-
-    errors = module.validate_high_risk(
-        {
-            "risk_profile": "high",
-            "readiness": "draft",
-            "spec": "docs/specs/example-spec.md",
-        },
-        body,
-        tmp_path / "docs" / "plans" / "example-plan.md",
-        repo_root=tmp_path,
-    )
-
-    assert any("traceability references unknown Task 9" in error for error in errors)
-
-
-@pytest.mark.parametrize("handoff", ["", "## Handoff\n\nExecution is already authorized.\n"])
-@pytest.mark.parametrize("risk_profile", ["routine", "high"])
-def test_plan_cli_accepts_optional_handoff_without_weakening_evidence(
-    tmp_path: Path, handoff: str, risk_profile: str
-) -> None:
-    if risk_profile == "high":
-        write_high_risk_spec(tmp_path)
-        path = write_complete_high_risk_plan(tmp_path)
-    else:
-        path = write_plan(tmp_path, "- Create: `src/example.py`")
-    content = path.read_text(encoding="utf-8").split("## Handoff")[0] + handoff
-    content = content.replace("1. Make the agreed change.", "- Make the agreed change.")
-
-    def run(text: str) -> subprocess.CompletedProcess[str]:
-        path.write_text(text, encoding="utf-8")
-        return subprocess.run(
-            [sys.executable, str(SCRIPT_PATH), str(path), "--repo-root", str(tmp_path)],
-            capture_output=True, text=True,
-        )
-
-    valid = run(content)
-    assert valid.returncode == 0, valid.stdout + valid.stderr
-    missing_proof = run(content.replace("**Verification**", "**Notes**"))
-    assert missing_proof.returncode == 1
-    assert "missing required marker **Verification**" in missing_proof.stdout
-    if risk_profile == "high":
-        blocked = run(content.replace("Blocking findings: none", "Blocking findings: HR-01"))
-        assert blocked.returncode == 1
-        assert "blocking findings remain" in blocked.stdout
+    assert result.returncode == 1
+    assert f"Not a markdown file: {path}" in result.stdout
+    assert result.stderr == ""

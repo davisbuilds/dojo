@@ -1,91 +1,77 @@
-# High-Risk Plan Readiness
+# Reviewing High-Risk Plans
 
-Load this reference only when the Risk Profile Gate selects `high`. Add
-`spec: docs/specs/<topic>-spec.md` to frontmatter and copy the high-risk addendum
-into the plan. The linked spec must also declare `risk_profile: high`.
-Do not proceed until that spec declares `readiness: ready`.
+Use the concerns that apply to the actual execution path. Reuse an accepted
+contract, ticket, or settled conversation; high risk does not itself require a
+separate spec or a prescribed addendum. A plan and linked spec may develop as
+drafts together. If a high-risk plan explicitly links a spec through `spec:`,
+that spec must be high-risk and ready before the plan is declared ready.
 
-## Map Proof Before Tasks
+## Trace Work To Its Consequences
 
-- Trace every `SC-NN` and `EV-*-NN` from the spec to a task and deterministic
-  proof. No contract ID may disappear or be invented by the plan. When a legacy
-  spec declares no IDs, trace its named contract surfaces instead — but the plan
-  may not invent IDs the spec never declared; a partial-ID plan fails rather than
-  downgrading.
-- Inventory actors and capabilities. State allowed and forbidden authority and
-  the effective-runtime proof for both sides.
-- Inventory local, remote, and durable side effects in execution order. For each
-  boundary, state the observable state before and after a crash plus the
-  idempotent recovery or reconciliation path.
-- Map lifecycle and backward compatibility, including old persisted state,
-  retries, duplicates, cadence, supersession, and partial rollout.
-- Review executable dependency, startup, build, migration, and lifecycle hooks
-  that can run before the intended guardrail.
+Connect the meaningful contract outcomes to the work and evidence that will
+establish them. Use existing criterion IDs where useful; textual ID coverage
+does not establish semantic coverage. Explain relevant dependencies without
+forcing every task into the same fields.
 
-## Evidence And Consumer Closure
+For changed boundaries, check the affected actors, allowed and forbidden
+operations, executable startup/dependency hooks, and ambient credentials. For
+stateful work, follow producers and consumers through retries, duplication,
+supersession, compatibility, and cleanup. Describe a safe transitional invariant
+when those consumers cannot change together.
 
-For each authority-bearing artifact, record its trusted producer, creation
-phase, exact claim, consumers, and freshness rule. Never place a claim that is
-known only after execution into a pre-dispatch artifact.
+## Make Failure And Recovery Concrete
 
-For each new identity, policy, outcome, lifecycle, or retry field, find every
-producer, duplicate, cadence, outcome, supersession, compatibility, and cleanup
-consumer. Update them in one coherent task or state the safe transitional
-invariant between tasks.
+- A digest or identity does not capture the bytes a later consumer reads. Name
+  the freeze, copy, or revalidation barrier when evidence can change between
+  measurement and use; consider indirect paths such as inode or symlink swaps.
+- Calling a multi-effect transition idempotent does not explain crash recovery.
+  Identify persisted intent, effect ordering, receipts, and reconciliation where
+  the operation needs them. Do not prescribe a transaction framework for a
+  single reversible operation that does not have those failure windows.
+- Enforcement depends on usable declaration, recovery, and operator-inspection
+  paths. Sequence activation after the consumers that observe and recover it.
+- Account for legacy and mixed-version state, partial rollout, and the scope of
+  a rollback. State remaining uncertainty and how it will be detected or contained.
 
-## Prove the Handoff, Not the Label
+Evidence claims must be possible at the phase that produces them. A pre-action
+intent can describe an approved effect; only a post-action observation or receipt
+can establish that the effect occurred. Keep those roles distinct.
 
-A section can name the right artifact and still leave the property mutable. Three
-distinctions decide whether the tables above are evidence or labels; the critique
-must attack each one explicitly.
+These are review concerns, not mandatory tables. Link existing evidence rather
+than duplicating it across the spec, plan, and every task.
 
-- **Identity is not capture.** Hashing or naming a live input does not prove the
-  bytes a later verifier, reviewer, or publisher reads are the bytes that were
-  measured. Name the freeze, copy, or revalidation barrier between the producer
-  and *every* consumer, and account for mutation and inode/symlink swaps between
-  phases. "Digest-bound" with no capture barrier is a label.
-- **"Idempotent" is not recovery.** A transition that spans a durable artifact, a
-  remote or local effect, an outcome ledger, and a lifecycle move needs persisted
-  intent, a fixed effect order, receipts, and a reconciler for every crash point.
-  The adjective alone hides the same partial-failure window the Side Effects table
-  exists to expose; name the durable executor or the window stays open.
-- **Enforcement cannot activate before its topology exists.** A guardrail must not
-  default on before its declaration, recovery, and operator-inspection consumers
-  exist. Flipping enforcement first makes the first real failure unrecoverable and
-  invisible. Order activation after the paths that observe and undo it.
+## Unproven Assumptions Block Their Dependents
 
-## Empirical Task 0 Stop Gates
+When an execution decision relies on unknown security or platform behavior,
+place a bounded probe before that action. Exercise allowed and forbidden
+operations through the effective runtime, including indirect paths, relevant
+state classes, and ambient authority. Configuration rendering alone does not
+prove the boundary. Record the host, binary, policy, authentication mode, and
+other inputs needed to judge evidence freshness.
 
-Create Task 0 for any security or platform assumption that is not yet proven.
-Configuration rendering alone is not proof. Probe the effective runtime using:
+For a measurement or threshold decision, establish a known-positive control
+that trips the detector. Connect the reading to the actual consumer surface.
+A separate Task 0 is one useful representation, not a required task number.
+Drafting and unrelated investigation can continue while that prerequisite is
+open; dependent execution cannot.
 
-- allowed operations that must succeed;
-- forbidden operations against sentinels outside implicitly writable roots;
-- direct and indirect paths such as symlinks or delegated processes;
-- ambient credential and configuration channels;
-- tracked, untracked, ignored, generated, and externally stored state when in
-  scope;
-- network or remote mutation authority when in scope.
+## Readiness Review
 
-Fingerprint effective policy, binary, host, authentication mode, and relevant
-runtime inputs. A changed fingerprint invalidates cached proof. For measurement
-or threshold gates (latency, memory, or differential parity), include a
-known-positive control that must trip the detector before trusting a passing
-reading. Later tasks must depend on Task 0 and stop when any gate fails.
+Review whether the plan can achieve the accepted outcome with its proposed
+ordering, resources, and proof. Check the relevant failure windows, missing
+consumers, filter propagation, and shared versus per-item work. A blocking
+finding identifies a concrete execution failure, missing decision, or inadequate
+evidence and explains the consequence. Document organization is an author choice.
 
-## Review Closure
+After drafting, launch a fresh independent review agent with the artifact,
+accepted requirements, relevant source, and evidence in fresh context. Before
+readiness or dependent execution, complete review, resolve material blockers,
+and have the reviewer verify substantive fixes. Unrelated investigation and
+drafting can continue. Material revisions, including changes to approach, scope,
+assumptions, risk, acceptance, or proof, require another fresh review; trivial
+editorial updates do not restart review.
 
-Keep `readiness: draft` through deterministic validation, adversarial critique,
-revision, and closure critique. Seed critique with ambient credentials,
-executable hooks, contradictory invariants, crash windows, external identity and
-policy semantics, retry/idempotency, consumer closure, batch-to-per-item
-amortization (shared inventories or caches vs. quadratic per-item rescans),
-filter/exclusion propagation, and legacy state — and
-with the three handoff distinctions above: the capture barrier behind every
-"digest-bound" claim, the durable executor behind every "idempotent" multi-effect
-transition, and activation ordered after declaration, recovery, and operator
-consumers. Set `readiness: ready` only when all blocking findings are closed.
-
-The validator proves structure, linked-spec ID coverage, task references, and
-modified-file existence. It cannot prove that an authority map, failure window,
-or recovery claim is true; the critique owns those semantic judgments.
+Set `readiness: ready` only after this review gate is satisfied. Keep a concise
+result or link where another consumer needs it, without fixed critique labels
+or completion phrases. Validation, review, operational approval, and runtime
+verification establish different things.

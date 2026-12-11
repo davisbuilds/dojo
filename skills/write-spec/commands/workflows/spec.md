@@ -16,14 +16,21 @@ missing decisions; resolve repository facts directly.
 - State falsifiable outcomes and relevant failure/authority behavior. Resolve
   blocking contract decisions before calling the target ready.
 - Save the requested artifact at `docs/specs/YYYY-MM-DD-<topic>-spec.md` or update
-  the existing contract. Use `assets/spec-template.md` with resolved author
-  metadata and the canonical risk classification.
-- For `high`, load the high-risk reference/addendum and complete validation,
-  adversarial critique, revision, and closure critique before setting
-  `readiness: ready`. Use a critique subagent when supported and authorized;
-  otherwise critique inline.
+  the existing contract. Adapt `assets/spec-template.md` if useful, resolve author
+  metadata, and classify the actual risk.
+- For `high`, consult relevant high-risk guidance. Review concrete failure,
+  authority, recovery, and evidence concerns. Resolve material blockers before
+  setting `readiness: ready`; neither a fixed layout nor review markers
+  establish readiness.
 - Run `python3 <skill-dir>/scripts/validate_spec.py docs/specs/<filename>.md`.
-  Fix schema errors and judge advisories against the actual acceptance criteria.
+  Fix mechanical integrity errors. Judge acceptance and readiness through review.
+- After drafting either routine or high-risk artifacts, launch a fresh independent
+  review agent with the artifact, accepted requirements, source, and evidence in
+  fresh context. Before readiness or dependent execution, complete review, resolve
+  material blockers, and have the reviewer verify substantive fixes. Unrelated
+  investigation and drafting can continue. Material revisions, including changes
+  to acceptance or proof, require another fresh review; trivial editorial updates
+  do not restart review.
 
 Report the saved artifact and meaningful readiness limits. Handoff content is
 optional and describes a real next action, not a required menu. Do not start a

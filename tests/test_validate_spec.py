@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import importlib.util
 import subprocess
 import sys
 from pathlib import Path
@@ -9,331 +8,204 @@ import pytest
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_PATH = REPO_ROOT / "skills" / "write-spec" / "scripts" / "validate_spec.py"
+SPEC_BODY = """# Keep exports consistent across retries
+
+A connection can drop after the export finishes and before the client receives
+the response. For the same request key, only one export may be published.
+
+## Acceptance and how to observe it
+
+Interrupt a client after publication, then retry with the same key. Both
+responses must name the same export and the destination must contain one copy.
+Repeat with a different key and verify that a second export is published.
+"""
 
 
-def load_module():
-    spec = importlib.util.spec_from_file_location("validate_spec", SCRIPT_PATH)
-    module = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-def test_modern_contract_frontmatter_requires_resolved_author(tmp_path: Path) -> None:
-    module = load_module()
-    base = {
-        "date": "2026-07-22",
-        "topic": "example",
-        "stage": "spec",
-        "status": "draft",
-        "source": "test",
-        "risk_profile": "routine",
-        "readiness": "draft",
-    }
-
-    missing = module.validate_frontmatter(base, "spec", False, tmp_path / "spec.md")
-    unresolved = module.validate_frontmatter(
-        {**base, "author": "<agent>"}, "spec", False, tmp_path / "spec.md"
-    )
-
-    assert "Missing required frontmatter key: author" in missing
-    assert "Frontmatter 'author' must name the producing agent" in unresolved
-
-
-def test_legacy_contract_frontmatter_remains_valid_without_author(tmp_path: Path) -> None:
-    module = load_module()
-    frontmatter = {
-        "date": "2026-07-22",
-        "topic": "example",
-        "stage": "spec",
-        "status": "draft",
-        "source": "test",
-    }
-
-    assert module.validate_frontmatter(
-        frontmatter, "spec", False, tmp_path / "spec.md"
-    ) == []
-
-
-def test_degenerate_acceptance_language_is_advisory() -> None:
-    module = load_module()
-    body = contract_body().replace(
-        "The boundary holds, verified by `pytest -q`.",
-        "The pipeline completes and reports `accepted_rows > 0`.",
-    )
-
-    advisories = module.collect_advisories(body)
-
-    assert any("pinned magnitude" in advisory for advisory in advisories)
-
-
-def test_pinned_acceptance_threshold_is_not_degenerate() -> None:
-    module = load_module()
-    body = contract_body().replace(
-        "The boundary holds, verified by `pytest -q`.",
-        "At least 95% of 1,000 fixtures pass, verified by `pytest -q`.",
-    )
-
-    assert module.collect_advisories(body) == []
-
-
-def test_advisory_does_not_change_a_valid_contract_exit_status(
-    tmp_path: Path,
-) -> None:
-    path = tmp_path / "example-spec.md"
-    path.write_text(
-        "---\n"
-        "date: 2026-07-27\n"
-        "author: gpt-5.6-sol\n"
-        "topic: example\n"
-        "stage: spec\n"
-        "status: draft\n"
-        "source: test\n"
-        "risk_profile: routine\n"
-        "readiness: draft\n"
-        "---\n\n"
-        + contract_body().replace(
-            "The boundary holds, verified by `pytest -q`.",
-            "The pipeline completes and reports `accepted_rows > 0`.",
-        ),
-        encoding="utf-8",
-    )
-
-    proc = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), str(path)],
+def run_validator(kind: str, path: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    script = REPO_ROOT / "skills" / f"write-{kind}" / "scripts" / f"validate_{kind}.py"
+    return subprocess.run(
+        [sys.executable, str(script), str(path), *args],
         capture_output=True,
         text=True,
     )
 
-    assert proc.returncode == 0
-    assert f"PASS: {path}" in proc.stdout
-    assert "ADVISORY" in proc.stdout
-    assert "pinned magnitude" in proc.stdout
 
-
-def contract_body(high_risk_sections: str = "") -> str:
-    return f"""# Example Spec
-
-## Problem
-
-An observable workflow can violate its intended authority boundary.
-
-## Contract
-
-The boundary holds, verified by `pytest -q`.
-
-## Success Criteria
-
-- SC-01: Allowed work succeeds.
-- SC-02: Forbidden work leaves no side effect.
-
-## Evaluation
-
-Exercise the fixed scenarios below.
-
-## Scope
-
-In scope: observable boundary behavior.
-
-## Assumptions And Constraints
-
-- The runtime can be isolated.
-
-## Open Questions
-
-None.
-
-{high_risk_sections}
-## Handoff
-
-1. Hand off to write-plan.
-"""
-
-
-def complete_high_risk_sections(blocking_findings: str = "none") -> str:
-    return f"""## Authority And Safety
-
-- The worker may mutate only its assigned workspace.
-- External state remains unchanged when authorization is absent or stale.
-
-## Evaluation Scenarios
-
-- EV-NEG-01: A forbidden mutation fails without a side effect.
-- EV-REC-01: An interrupted mutation reconciles safely.
-- EV-CON-01: Concurrent attempts preserve one observable outcome.
-- EV-LEG-01: Legacy state is rejected or migrated without widening authority.
-
-## Readiness Review
-
-- Deterministic validation: passed
-- Adversarial critique: complete
-- Closure critique: complete
-- Blocking findings: {blocking_findings}
-
-"""
-
-
-def test_routine_contract_does_not_require_high_risk_sections() -> None:
-    module = load_module()
-
-    assert module.validate_high_risk({}, contract_body()) == []
-
-
-def test_high_risk_contract_requires_structured_addendum() -> None:
-    module = load_module()
-
-    errors = module.validate_high_risk(
-        {"risk_profile": "high", "readiness": "draft"}, contract_body()
-    )
-
-    assert any("Authority And Safety" in error for error in errors)
-    assert any("Evaluation Scenarios" in error for error in errors)
-    assert any("Readiness Review" in error for error in errors)
-
-
-def test_high_risk_contract_accepts_complete_ready_addendum() -> None:
-    module = load_module()
-
-    errors = module.validate_high_risk(
-        {"risk_profile": "high", "readiness": "ready"},
-        contract_body(complete_high_risk_sections()),
-    )
-
-    assert errors == []
-
-
-def test_high_risk_contract_requires_unique_criteria_and_scenario_classes() -> None:
-    module = load_module()
-    body = contract_body(complete_high_risk_sections()).replace(
-        "SC-02: Forbidden work leaves no side effect.",
-        "SC-01: Forbidden work leaves no side effect.",
-    ).replace("EV-LEG-01", "EV-NEG-02")
-
-    errors = module.validate_high_risk(
-        {"risk_profile": "high", "readiness": "draft"}, body
-    )
-
-    assert any("duplicate success criterion ID SC-01" in error for error in errors)
-    assert any("legacy" in error.lower() for error in errors)
-
-
-def test_ready_high_risk_contract_rejects_open_blocking_findings() -> None:
-    module = load_module()
-
-    errors = module.validate_high_risk(
-        {"risk_profile": "high", "readiness": "ready"},
-        contract_body(complete_high_risk_sections("HR-03")),
-    )
-
-    assert any("blocking findings" in error.lower() for error in errors)
-
-
-def legacy_high_risk_sections() -> str:
-    return """## Authority And Safety
-
-- The worker may mutate only its assigned workspace.
-- External state remains unchanged when authorization is absent or stale.
-
-## Evaluation Scenarios
-
-- A forbidden mutation fails without a side effect.
-- An interrupted mutation reconciles safely.
-- Concurrent attempts preserve one observable outcome.
-- Legacy state is rejected or migrated without widening authority.
-
-## Readiness Review
-
-- Deterministic validation: passed
-- Adversarial critique: complete
-- Closure critique: complete
-- Blocking findings: none
-
-"""
-
-
-def legacy_contract_body() -> str:
-    return contract_body(legacy_high_risk_sections()).replace(
-        "- SC-01: Allowed work succeeds.\n"
-        "- SC-02: Forbidden work leaves no side effect.",
-        "- Allowed work succeeds.\n- Forbidden work leaves no side effect.",
+def frontmatter(kind: str) -> str:
+    return (
+        f"---\ndate: 2026-07-27\nauthor: test-agent\ntopic: exports\nstage: {kind}\n"
+        "status: reference\nrisk_profile: high\nreadiness: ready\n---\n"
     )
 
 
-def test_legacy_high_risk_contract_without_ids_is_accepted() -> None:
-    module = load_module()
+def test_high_risk_spec_accepts_combined_prose_and_code_free_acceptance(tmp_path: Path) -> None:
+    path = tmp_path / "exports-spec.md"
+    path.write_text(frontmatter("spec") + SPEC_BODY, encoding="utf-8")
 
-    errors = module.validate_high_risk(
-        {"risk_profile": "high", "readiness": "draft"}, legacy_contract_body()
+    result = run_validator("spec", path, "--strict-filename")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.strip() == f"PASS: {path}"
+    assert result.stderr == ""
+
+
+@pytest.mark.parametrize("kind", ["spec", "plan"])
+def test_legacy_metadata_defaults_and_quoted_scalars(kind: str, tmp_path: Path) -> None:
+    path = tmp_path / f"exports-{kind}.md"
+    path.write_text(
+        f"---\ndate: '2026-07-27'  # archived by the project\ntopic: exports\n"
+        f'stage: "{kind}"\nstatus: reference\n---\n\n'
+        "An export is published once per request key. Observe the destination after a retry.",
+        encoding="utf-8",
     )
 
-    assert errors == []
+    result = run_validator(kind, path)
+
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
-def test_partial_id_high_risk_contract_fails_rather_than_downgrading() -> None:
-    module = load_module()
-    body = contract_body(legacy_high_risk_sections())
-
-    errors = module.validate_high_risk(
-        {"risk_profile": "high", "readiness": "draft"}, body
-    )
-
-    assert any("evaluation scenario" in error.lower() for error in errors)
-
-
-def test_id_mode_rejects_an_unnumbered_success_criterion() -> None:
-    module = load_module()
-    body = contract_body(complete_high_risk_sections()).replace(
-        "- SC-02: Forbidden work leaves no side effect.",
-        "- SC-02: Forbidden work leaves no side effect.\n- An extra criterion with no stable ID.",
-    )
-
-    errors = module.validate_high_risk(
-        {"risk_profile": "high", "readiness": "draft"}, body
-    )
-
-    assert any("without an SC-NN ID" in error for error in errors)
-
-
-def test_legacy_high_risk_contract_still_requires_structural_headings() -> None:
-    module = load_module()
-    body = legacy_contract_body().replace("## Authority And Safety", "## Authority")
-
-    errors = module.validate_high_risk(
-        {"risk_profile": "high", "readiness": "draft"}, body
-    )
-
-    assert any("Authority And Safety" in error for error in errors)
-
-
-@pytest.mark.parametrize("handoff", ["", "## Handoff\n\nThe accepted contract is ready for its consumer.\n"])
-@pytest.mark.parametrize("risk_profile", ["routine", "high"])
-def test_contract_cli_accepts_optional_handoff_without_weakening_evidence(
-    tmp_path: Path, handoff: str, risk_profile: str
+@pytest.mark.parametrize("kind", ["spec", "plan"])
+@pytest.mark.parametrize(
+    ("before", "after", "diagnostic"),
+    [
+        ("date: 2026-07-27", "date: 2026-02-31", "'date' must match YYYY-MM-DD"),
+        ("date: 2026-07-27", "date: YYYY-MM-DD", "'date' must match YYYY-MM-DD"),
+        ("author: test-agent\n", "", "Missing required frontmatter key: author"),
+        ("author: test-agent", "author: <agent>", "'author' must name the producing agent"),
+        ("topic: exports", "topic exports", "Invalid frontmatter line"),
+        ("topic: exports", "topic: Export Example", "'topic' must be kebab-case"),
+        ("status: reference", "status: reference\nstatus: draft", "Duplicate frontmatter key: status"),
+        ("status: reference", 'status: "draft', "Invalid frontmatter line"),
+        ("status: reference", "status:", "Missing required frontmatter key: status"),
+        ("status: reference", "status: null", "Missing required frontmatter key: status"),
+        ("risk_profile: high", "risk_profile: complex", "'risk_profile' must be 'routine' or 'high'"),
+        ("readiness: ready", "readiness: pending", "'readiness' must be 'draft' or 'ready'"),
+    ],
+)
+def test_malformed_metadata_fails_through_cli(
+    kind: str, before: str, after: str, diagnostic: str, tmp_path: Path
 ) -> None:
-    path = tmp_path / "example-spec.md"
-    extra = complete_high_risk_sections() if risk_profile == "high" else ""
-    body = contract_body(extra).split("## Handoff")[0] + handoff
-    content = (
-        "---\ndate: 2026-09-17\nauthor: test-agent\ntopic: example\n"
-        "stage: spec\nstatus: draft\nsource: test\n"
-        f"risk_profile: {risk_profile}\nreadiness: ready\n---\n\n{body}"
+    path = tmp_path / f"exports-{kind}.md"
+    path.write_text(frontmatter(kind).replace(before, after) + SPEC_BODY, encoding="utf-8")
+
+    result = run_validator(kind, path)
+
+    assert result.returncode == 1
+    assert diagnostic in result.stdout
+    assert result.stderr == ""
+
+
+@pytest.mark.parametrize("kind", ["spec", "plan"])
+def test_legacy_metadata_rejects_an_explicit_empty_author(kind: str, tmp_path: Path) -> None:
+    path = tmp_path / f"exports-{kind}.md"
+    path.write_text(
+        f"---\ndate: 2026-07-27\nauthor:\ntopic: exports\nstage: {kind}\nstatus: draft\n---\n"
+        + SPEC_BODY,
+        encoding="utf-8",
     )
 
-    def run(text: str) -> subprocess.CompletedProcess[str]:
-        path.write_text(text, encoding="utf-8")
-        return subprocess.run(
-            [sys.executable, str(SCRIPT_PATH), str(path), "--strict-filename"],
-            capture_output=True, text=True,
-        )
+    result = run_validator(kind, path)
 
-    valid = run(content)
+    assert result.returncode == 1
+    assert "Missing required frontmatter key: author" in result.stdout
+
+
+@pytest.mark.parametrize("kind", ["spec", "plan"])
+def test_stage_must_match_an_explicit_override(kind: str, tmp_path: Path) -> None:
+    path = tmp_path / f"exports-{kind}.md"
+    path.write_text(frontmatter(kind).replace(f"stage: {kind}", "stage: review") + SPEC_BODY)
+
+    invalid = run_validator(kind, path)
+    valid = run_validator(kind, path, "--expected-stage", "review")
+
+    assert invalid.returncode == 1
+    assert f"'stage' must be '{kind}'" in invalid.stdout
     assert valid.returncode == 0, valid.stdout + valid.stderr
-    missing_proof = run(content.replace("`pytest -q`", "an unspecified check"))
-    assert missing_proof.returncode == 1
-    assert "verification command" in missing_proof.stdout
-    if risk_profile == "high":
-        blocked = run(content.replace("Blocking findings: none", "Blocking findings: HR-01"))
-        assert blocked.returncode == 1
-        assert "blocking findings remain" in blocked.stdout
+
+
+@pytest.mark.parametrize("kind", ["spec", "plan"])
+@pytest.mark.parametrize(
+    ("contents", "diagnostic"),
+    [
+        (b"", "Missing YAML frontmatter"),
+        (b"Unrelated notes without metadata.", "Missing YAML frontmatter"),
+        (b"\xff\xfe", "Cannot read Markdown file"),
+    ],
+)
+def test_non_documents_fail_without_traceback(
+    kind: str, contents: bytes, diagnostic: str, tmp_path: Path
+) -> None:
+    path = tmp_path / f"exports-{kind}.md"
+    path.write_bytes(contents)
+
+    result = run_validator(kind, path)
+
+    assert result.returncode == 1
+    assert diagnostic in result.stdout
+    assert result.stderr == ""
+
+
+@pytest.mark.parametrize("kind", ["spec", "plan"])
+def test_metadata_without_a_body_is_not_a_document(kind: str, tmp_path: Path) -> None:
+    path = tmp_path / f"exports-{kind}.md"
+    path.write_text(frontmatter(kind) + "\n \t\n", encoding="utf-8")
+
+    result = run_validator(kind, path)
+
+    assert result.returncode == 1
+    assert "Document body is empty" in result.stdout
+
+
+@pytest.mark.parametrize("kind", ["spec", "plan"])
+def test_filename_guard_remains_opt_in(kind: str, tmp_path: Path) -> None:
+    path = tmp_path / "exports.md"
+    path.write_text(frontmatter(kind) + SPEC_BODY, encoding="utf-8")
+
+    valid = run_validator(kind, path)
+    invalid = run_validator(kind, path, "--strict-filename")
+
+    assert valid.returncode == 0, valid.stdout + valid.stderr
+    assert invalid.returncode == 1
+    assert f"Filename must end with '-{kind}.md'" in invalid.stdout
+
+
+def test_repeated_references_and_fenced_examples_are_not_declarations(tmp_path: Path) -> None:
+    path = tmp_path / "exports-spec.md"
+    path.write_text(
+        frontmatter("spec") + SPEC_BODY
+        + "\n- **SC-01 — Deduplication:** A retry returns the same export.\n"
+        "  - Test SC-01 with a dropped connection.\n"
+        "- The retention period comes from the workspace setting.\n"
+        "\n### Failure example\n\n"
+        "- **EV-NEG-01 (SC-01):** A failed publication leaves no partial export.\n"
+        "\n~~~markdown\n- SC-01: Documentation example.\n~~~\n",
+        encoding="utf-8",
+    )
+
+    result = run_validator("spec", path)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "identifier"),
+    [
+        (
+            "- **SC-01 — Deduplication:** A retry returns the same export.",
+            "### SC-01: Publish under the same key",
+            "SC-01",
+        ),
+        ("| EV-REC-01 | Resume a cancelled publication. |", "- EV-REC-01: Repeat.", "EV-REC-01"),
+    ],
+)
+def test_duplicate_declarations_fail_independent_of_section_labels(
+    first: str, second: str, identifier: str, tmp_path: Path
+) -> None:
+    path = tmp_path / "exports-spec.md"
+    path.write_text(
+        frontmatter("spec") + SPEC_BODY + f"\n{first}\n\n{second}\n", encoding="utf-8"
+    )
+
+    result = run_validator("spec", path)
+
+    assert result.returncode == 1
+    assert f"duplicate contract ID {identifier}" in result.stdout

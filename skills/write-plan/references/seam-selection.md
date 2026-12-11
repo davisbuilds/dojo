@@ -26,25 +26,25 @@ For any task touching existing or coupled code:
    property, enumerate every path that can reproduce or violate it: sibling data
    sources, alternate flags or modes sharing one handler (`--dry-run`, `--force`,
    `:memory:`, preview vs. apply), alternate CLI branches, upstream/downstream
-   stages, error paths, and ported implementations. Give each path a `Done When`
+   stages, error paths, and ported implementations. Give each path observable completion criteria
    or an explicit out-of-scope note.
 4. **Compare meaningful alternatives.** When a proposed subsystem, refactor, or
    dependency competes with an existing seam, check whether the smaller change
    satisfies the target. Before merging two readers of the same input record,
    verify they compute the same semantic metric, not just decode the same
    envelope. Do not invent a rejected alternative for routine work.
-5. **Record `Assumptions Verified`.** Per existing-code task, write down what you
-   confirmed in the exact file and symbol being cut: `file:line`, the observed
+5. **Ground claims in the target.** Record what you confirmed in the exact file
+   and symbol being cut, sharing evidence across tasks where useful: `file:line`, the observed
    behavior, the invariant you are relying on. Check the cited line before
-   calling it verified. A different file can provide `Research Context` about a
+   calling it verified. A different file can provide research context about a
    shape or prior art, but it does not prove the target seam exists.
 6. **Resolve what is knowable now.** If a grep/read can answer a question, answer
    it before writing the step. Conditional discovery ("if the fetch already
-   exists") is a plan that still needs mapping. Reserve Risks And Mitigations for
+   exists") is a plan that still needs mapping. Reserve open risk notes for
    irreducible future uncertainty, with an observable signal and mitigation.
 7. **Then prescribe steps.** Because the steps are grounded in (1)–(6), they are
    prescriptive — not hypotheses to be discovered during execution. The acceptance
-   gate is the contract's end-state (`Done When`), so a cleaner realization than
+   gate is the contract's end-state, so a cleaner realization than
    first imagined is allowed as long as it still satisfies the contract.
 
 ## Verify-First, Then Prescribe
@@ -60,9 +60,9 @@ name the seam from the code, the task is not ready to prescribe; trace first.
 ## Exact Target Evidence
 
 For a task that modifies `parser.py`, an importer that happens to describe the
-desired fields is not sufficient `Assumptions Verified`. Read `parser.py` and
+desired fields does not establish the target behavior. Read `parser.py` and
 cite the symbol or branch that the task changes. Keep the importer citation only
-as `Research Context` if it still helps explain the data shape.
+as research context if it still helps explain the data shape.
 
 Create-only tasks are different: there is no target file to verify yet. Do not
 invent a citation. Verify the direct owner or consumer when one exists, and label
@@ -83,7 +83,7 @@ from the other.
 
 ## Enumeration Is Not the Invariant
 
-A `Done When` bullet that *lists the cases that must hold* is not the property it
+An acceptance bullet that *lists the cases that must hold* is not the property it
 stands for. An implementation can satisfy every listed case and still break the
 invariant, so the criterion passes while the thing it protects is false.
 
@@ -92,8 +92,7 @@ the author's test: **assert the bullet against a case you believe is false; if i
 still passes, it is not a criterion.** Ask what could satisfy the whole list while
 violating the intent — if such a case exists, the list is the wrong gate.
 
-Two related degeneracies are prose-detectable and surface as validator
-advisories, but the fix is yours: an `only X does A` partition asserted while
+Review for two related failures that a prose heuristic cannot reliably judge: an `only X does A` partition asserted while
 everything still takes one branch is unfalsifiable until the other branch exists
 (pair it with a non-X that does *not* do A, and confirm the pair is
 distinguishable *now* — else mark it `pending`, not met); and an assertion over a
@@ -104,7 +103,7 @@ what makes the collection non-empty.
 
 Test discovery (above) asks whether the runner finds a test, never whether
 anything tests the *seam between two components that share no runner*. When a task
-wires such a pair, the `Done When` must name where the contract across the seam is
+wires such a pair, its verification must name where the contract across the seam is
 pinned — an integration check that exercises both sides — or state plainly that
 the seam is not yet covered. A green unit suite on each side is not evidence the
 boundary between them holds.

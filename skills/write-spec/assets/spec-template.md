@@ -11,18 +11,21 @@ readiness: draft
 
 # Topic Title Spec
 
+Optional scaffold: keep, rename, combine, or omit sections to serve the work.
+Replace placeholders; prose, examples, tables, and commands are all valid ways
+to express acceptance. Use the high-risk addendum where its concerns apply.
+
 ## Problem
 
-Who is hurting, what they do today, and why this matters now. One short paragraph,
-no solution.
+Who is affected, what they do today, and why this matters now.
 
 ## Contract
 
 When this ships, *[observable behavior]* holds, verified by `command-or-check`.
 
-State the falsifiable end-state and name at least one deterministic verification
-command. Describe *what must be true*, never *how to build it* — no file paths,
-task breakdowns, or implementation steps. Pin a meaningful magnitude, floor, or
+State the observable end-state and how to establish it with a command, example,
+or manual check. Keep acceptance distinguishable from a proposed implementation;
+include implementation context when useful. Pin a meaningful magnitude, floor, or
 rate when mere existence, positive sign, non-emptiness, or completion could pass.
 
 ## Success Criteria
@@ -64,12 +67,17 @@ Omit the thresholds for mechanical or system specs.
 
 ## Open Questions
 
-- None — all decisions that affect this contract's scope, success criteria, and
-  verification are settled before planning.
+- Unresolved decision, its consequence, and the action it blocks.
 
-If a retained question is genuinely non-blocking, explain why it cannot change
-this contract. Otherwise resolve it with the user or move the future choice to
-Out of Scope before relying on the contract for dependent work.
+Drafts and unrelated investigation may continue while decisions remain open.
+Before declaring readiness, resolve material blockers; describe any remaining
+uncertainty and its containment. No literal completion marker is required.
+
+Before readiness or dependent execution, complete a fresh independent agent
+review, resolve material blockers, and have the reviewer verify substantive
+fixes. Unrelated investigation and drafting can continue. Material revisions,
+including changes to acceptance or proof, call for another fresh review; trivial
+editorial updates do not. Keep a concise result or link when useful.
 
 ## Handoff
 

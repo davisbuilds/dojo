@@ -2,7 +2,7 @@
 name: write-plan
 description: 'Sequence a settled target into a grounded execution plan. Use when dependencies, rollout ordering, or verification gates need explicit planning, or a reusable implementation plan is requested. Accept clear tickets, conversations, and existing contracts; multiple files alone do not require a plan or a new spec.'
 skill-type: workflow
-version: 3.0.1
+version: 4.0.0
 ---
 
 # Write Plan
@@ -19,7 +19,7 @@ acceptance gate is that outcome, not compliance with the proposed mechanism.
 An ordinary multi-file change with clear requirements and execution order does
 not require a saved plan. Consult only the relevant guidance and continue the
 authorized work. A clear ticket or conversation can supply the target; no
-separate `write-spec` artifact is required for routine work.
+separate `write-spec` artifact is required when that target is sufficient.
 
 ## Boundaries
 
@@ -54,7 +54,8 @@ relevant code, configuration, or runtime inputs change.
 Group tasks by meaningful, independently verifiable behavior and actual
 dependencies. Avoid invented time quotas or tiny steps that add no coordination
 value. Each task should name the relevant files, intended change, acceptance,
-and proof; reuse shared evidence rather than repeating its full description.
+and proof as applicable; reuse shared evidence rather than repeating its full
+description.
 
 Plan checks at the seam that establishes the outcome. Include relevant failure,
 compatibility, and recovery cases. For changed tests, establish runner discovery
@@ -69,79 +70,61 @@ and non-degenerate acceptance examples when those concerns apply.
 
 For consultation, use the task's existing plan or concise execution notes. Write
 a durable plan when requested, project-required, or useful for coordination and
-later execution. Use the schema below for saved plans. Do not produce duplicate
-spec/plan artifacts solely to satisfy sibling routing.
+later execution. Use the metadata convention below for saved plans. Do not
+produce duplicate spec/plan artifacts solely to satisfy sibling routing.
 
 <!-- INCLUDE: risk-profile-gate -->
 <!-- AUTO-GENERATED from skills/_fragments/risk-profile-gate.md — do not edit -->
-## Risk Profile Gate
+## Risk Profile
 
-Classify each new artifact before drafting:
+For a new artifact, record `risk_profile: routine|high` and
+`readiness: draft|ready` separately from delivery `status`.
 
-- `routine` — the default; keep the normal template and validation path lean.
-- `high` — use when credentials or privilege separation, remote/destructive
-  effects, cross-system state agreement, retries/concurrency/queues, executable
-  untrusted input, external policy decisions, or persisted-state migration can
-  make a plausible-looking artifact unsafe or infeasible.
+- `routine` is the default.
+- `high` applies when authority, sensitive data, irreversible effects, migration,
+  or agreement across retries and partial failures makes a plausible mistake
+  consequential. Judge the actual boundary and consequence, not a keyword or
+  the number of files.
 
-Record `risk_profile: routine|high` and `readiness: draft|ready` separately from
-delivery `status`. Legacy artifacts without these fields remain routine/draft.
-For `high`, load this skill's high-risk reference and addendum; do not add those
-sections to routine work. Reclassify when repository evidence reveals a trigger.
+Legacy artifacts without these fields remain routine/draft. Reclassify when
+source or runtime evidence changes the risk. For high-risk work, consult the
+relevant parts of this skill's risk reference; its addendum is optional. The
+classification selects review concerns, not a mandatory document layout.
 <!-- /INCLUDE: risk-profile-gate -->
 
-This gate classifies a plan artifact, not whether any multi-file task must create
-one. Preserve authority, privacy, migration/recovery, and behavioral verification
+This classification applies to a plan artifact; it does not require one for
+every multi-file task. Preserve authority, privacy, migration/recovery, and behavioral verification
 requirements during consultation too. Do not skip an unresolved safety decision
-or downgrade a high-risk contract to avoid its readiness gates.
+or downgrade risk to bypass unresolved concerns.
 
-## Saved Plan Schema
+## Saved Plans
 
-Use `assets/plan-template.md` at `docs/plans/YYYY-MM-DD-<topic>-plan.md`, or update
-the existing plan. Reuse a linked contract's topic slug when available.
+Use `assets/plan-template.md` as an optional starting point at
+`docs/plans/YYYY-MM-DD-<topic>-plan.md`, or update the existing plan. Rename,
+combine, or omit sections and task fields to serve the work. A short sequence
+with clear dependencies and proof can be sufficient; a matrix is optional.
 
-Required frontmatter: `date`, resolved `author`, `topic`, `stage: plan`, `status`,
-`source`, `risk_profile`, and `readiness`. New artifacts start with `status: draft`;
-update delivery status as work lands. Readiness is separate from implementation
-status. Legacy artifacts keep their supported schema.
+Keep `date`, `topic`, `stage: plan`, and delivery `status` in frontmatter. New
+artifacts also name the producing agent in `author` and record `risk_profile`
+and `readiness`. `source` is optional provenance. Legacy documents without
+risk/readiness remain routine/draft and need no invented attribution.
 
-Required sections:
+Make the accepted outcome, grounded changes, actual dependencies, and evidence
+needed to finish understandable. Record shared observations once and link them
+where useful. Distinguish observed behavior from assumptions and future checks.
+File references, numbered tasks, and criterion IDs are optional coordination
+tools; keep declarations and references consistent when using them. Preserve
+existing cited IDs. A handoff is useful only for a real transfer of work.
 
-- `# <Title> Plan`
-- `## Goal` — accepted outcome or link to the contract/ticket.
-- `## Scope`
-- `## Assumptions And Constraints`
-- `## Task Breakdown`
-- `## Risks And Mitigations`
-- `## Verification Matrix` — requirement, proof command, expected signal.
+For `high`, consult `references/high-risk-readiness.md` for relevant authority,
+recovery, compatibility, and evidence concerns. Its addendum offers optional
+prompts. Reuse a sufficient accepted contract; a separate spec is not required.
+An explicit repository-relative `spec:` link must resolve safely. A high-risk
+plan may reference a draft spec while both develop; before that plan is marked
+ready, its linked spec must also be high-risk and ready. A missing decision
+blocks the dependent action, not unrelated investigation or drafting.
 
-`## Handoff` is optional; use it for an actual next action or execution context,
-not a compulsory menu. Record shared grounding once in `## Map Before You Cut`
-when useful, and reference it from the affected tasks.
-
-Each `### Task N: <name>` includes `**Objective**`, `**Files**` (exact target
-paths), `**Dependencies**` (or None), `**Implementation Steps**`,
-`**Verification**`, and `**Done When**`.
-
-For existing-code tasks, record `**Assumptions Verified**` against the exact
-file/symbol and observed behavior. Link shared evidence where appropriate;
-neighboring examples are research context, not target verification. Use
-`**Behavior Measured**` when an external tool's behavior is load-bearing and
-`**Test Discovery Verified**` when tests change. Distinguish observed results
-from checks that will only be executable after implementation.
-
-For `high`, load `references/high-risk-readiness.md` and
-`assets/high-risk-plan-addendum.md`. Link an existing high-risk spec with
-`readiness: ready`; create or complete that contract only if it is missing or
-insufficient. Trace its contract/scenario IDs to tasks and proof, preserve
-capability/authority and recovery maps, evidence lifecycle, consumer closure,
-and empirical stop gates for unproven security or platform assumptions.
-
-Keep `readiness: draft` through deterministic validation, adversarial critique,
-revision, and closure critique. Use a critique subagent when supported and
-authorized; otherwise critique inline. Set `ready` only after blockers close.
-
-## Verification
+## Verification And Review
 
 For a saved plan, run:
 
@@ -149,30 +132,46 @@ For a saved plan, run:
 python3 <skill-dir>/scripts/validate_plan.py docs/plans/<filename>.md
 ```
 
-The validator resolves `spec:` and modified-file paths from the plan's Git root.
-Use `--repo-root <path>` for relocated artifacts; outside Git the fallback is the
-caller's working directory.
+The validator resolves `spec:` and conventional file references from the plan's
+Git root. Use `--repo-root <path>` for relocated artifacts; outside Git the
+fallback is the caller's working directory. Fix metadata, path, and explicit
+reference errors. Passing establishes mechanical consistency, not execution
+readiness; missing sections and wording choices are not lint findings.
 
-Fix schema errors. Routine grounding, test-discovery, and weak-acceptance
-advisories prompt judgment; high-risk structure, linked-spec coverage, task/file
-references, and review closure remain hard gates. Validation cannot prove prose
-claims or that a proposed command exercises the intended behavior.
+Review the actual plan against the accepted outcome and current source. Check
+whether the steps are feasible, dependencies are ordered, important consumers
+are covered, and verification can detect a plausible failure. Review relevant
+partial-failure, authority, and recovery concerns without prescribing a fixed
+set of sections. Each blocking finding names a concrete execution failure,
+missing decision, or inadequate proof and its consequence.
 
-Before declaring the plan ready, check that steps are grounded, acceptance
-matches the target, and proof cannot pass on irrelevant or degenerate behavior.
-For capability/measurement gates, pair the tool's answer with the user-facing
-surface it claims to represent. High-risk plans also require review closure.
+After drafting a spec or plan, launch a fresh independent review agent. Give the
+reviewer the artifact, accepted requirements, relevant source, and evidence in
+fresh context, independent of the author's reasoning history. This applies to
+routine and high-risk artifacts; scale review depth to the work.
 
-Report the artifact and relevant readiness limits concisely. Continue authorized
-execution when appropriate; a plan-only request ends with the plan. No exact
-closing phrase or optional-review menu is required.
+Before readiness or dependent execution, complete the review, resolve material
+blockers, and have the reviewer verify substantive fixes. Unrelated investigation
+and drafting can continue while review is pending. After a material revision,
+including changes to approach, scope, assumptions, risk, acceptance, or proof,
+obtain another fresh independent review. Trivial editorial updates need no new
+review. Reusing an already reviewed, unchanged artifact or consulting this skill
+without drafting one does not start a new review cycle.
+
+Set `readiness: ready` only after this review gate is satisfied. Preserve a
+concise review result or reference where another consumer needs it. No fixed
+critique labels or completion phrases are required. Review does not grant
+operational approval or replace tests and runtime evidence.
+
+Report the artifact and meaningful readiness limits. Continue authorized work;
+a plan-only request ends with the plan.
 
 ## Resources
 
 - `assets/plan-template.md` — saved plan scaffold.
 - `references/seam-selection.md` — grounded seams, test discovery, and proof fidelity.
 - `references/high-risk-readiness.md` and `assets/high-risk-plan-addendum.md` —
-  conditional authority, traceability, recovery, and review requirements.
+  risk-specific review guidance and optional prompts.
 - `commands/workflows/plan.md` — explicit planning command wrapper.
 
 ## Sibling Skills
