@@ -360,33 +360,48 @@ python skills/skill-creator/scripts/quick_validate.py <path/to/skill-folder>
 Brainstorming, specification, and planning are independently useful workflows,
 not a mandatory pipeline. Reuse accepted tickets, conversations, and documents.
 Save an artifact when requested, project-required, or useful for coordination;
-consultation alone requires no file. Saved specs are mechanism-free contracts
-and saved plans describe execution. Both have validators and on-write hooks:
+consultation alone requires no file. Specs state accepted outcomes and plans
+coordinate execution; their body structure is chosen for the work. Both have
+mechanical validators and on-write hooks:
 
 ```bash
-# Contract schema — rejects plan-shaped content (files/steps/task breakdowns)
 python3 skills/write-spec/scripts/validate_spec.py docs/specs/<file>-spec.md
-
-# Execution schema — task breakdown, files, ordered steps, verification matrix
 python3 skills/write-plan/scripts/validate_plan.py docs/plans/<file>-plan.md
 ```
 
+Both accept flat scalar frontmatter and require a real ISO `date`, kebab-case `topic`, matching
+`stage`, non-empty delivery `status`, and a non-empty body. `source` is optional.
 Add `--strict-filename` to enforce the `-spec.md` / `-plan.md` suffix (the hooks do).
-Neither validator requires a `Handoff` section or numbered next-step menu.
-Both validators print non-blocking advisories for obvious weak acceptance
-language; the plan validator also advises on grounding and test discovery. These
-messages never change an otherwise valid artifact's exit status. Plan `spec:` and
-`Modify:` paths resolve from the target plan's Git root; pass
-`--repo-root <path>` for relocated artifacts, or invoke from the target root when
-working outside Git.
+Templates, headings, tables, task fields, IDs, and critique markers are optional;
+validators do not infer acceptance quality or readiness from prose.
 
 New artifacts declare `risk_profile: routine|high` and
-`readiness: draft|ready`; legacy artifacts default to routine/draft. High-risk
-specs add stable criteria/scenario IDs and critique closure. High-risk plans link
-the spec through repository-relative `spec:` frontmatter and hard-fail on missing
-ID coverage, task dependencies, modified files, conditional readiness sections,
-or unresolved blocking findings. Semantic authority and recovery claims still
-require adversarial review.
+`readiness: draft|ready`; legacy artifacts default to routine/draft. These enum
+values are checked when present. High-risk work retains substantive authority,
+recovery, compatibility, and evidence review. A separate spec is optional. When
+a plan explicitly links `spec:` frontmatter, that path must be safe and resolve
+to readable Markdown with scalar frontmatter and content. The linked check
+rejects an explicit wrong stage, invalid risk/readiness, and duplicate criterion
+IDs; it tolerates omitted legacy stage and does not rerun the standalone spec
+metadata gate. Drafts may develop together; a ready high-risk plan requires its
+linked spec to be high-risk and ready.
+
+Optional structured references are checked when used: `SC-NN` and
+`EV-{NEG,REC,CON,LEG}-NN` definitions in specs must be unique. Numbered `Task N:`
+headings must be unique and task references in their `**Dependencies**` must
+exist; sequencing and cycles remain review concerns. Initial comma-separated
+backticked paths in `- Modify:` entries under `**Files**` must exist within the
+repo. In optional `Traceability` tables, first-cell criterion IDs resolve against
+an explicitly linked spec and second-cell `Task N` references resolve against
+the plan. Ordinary prose and fenced examples are not declarations. Plan paths resolve from the target
+plan's Git root; pass `--repo-root <path>` for relocated artifacts, or invoke from
+the target root outside Git. These narrow checks do not validate every Markdown
+link or arbitrary prose reference.
+
+Review agents assess whether the artifact can achieve its outcome and expose
+plausible failures. Blocking findings name a concrete failure, missing decision,
+or inadequate proof and its consequence. Passing lint or review grants neither
+operational approval nor evidence of behavior that has not been exercised.
 
 Every newly authored design summary, spec, or plan also declares `author:` with
 the producing agent's most specific available model or harness identifier (for

@@ -24,6 +24,10 @@ def checkout(tmp_path):
     validator = repo/'skills/skill-creator/scripts'
     validator.mkdir(parents=True)
     shutil.copy(ROOT/'skills/skill-creator/scripts/quick_validate.py', validator)
+    for kind in ('spec', 'plan'):
+        validator = Path(f'skills/write-{kind}/scripts/validate_{kind}.py')
+        (repo/validator).parent.mkdir(parents=True)
+        shutil.copy(ROOT/validator, repo/validator)
     (repo/'skills/alpha').mkdir()
     (repo/'.venv').symlink_to(Path(sys.prefix), target_is_directory=True)
     tools = tmp_path/'tools'
@@ -69,3 +73,29 @@ def test_missing_hook_environment_reports_setup_error(checkout):
     assert 'uv sync --locked' in result.stderr
     assert 'ambient Python used' not in result.stderr
     assert not (repo/'.venv').exists()
+
+
+@pytest.mark.parametrize("kind", ["spec", "plan"])
+def test_configured_document_hooks_check_integrity_without_layout(checkout, kind):
+    repo, env = checkout
+    path = repo / "docs" / f"{kind}s" / f"exports-{kind}.md"
+    path.parent.mkdir(parents=True)
+    content = (
+        f"---\ndate: 2026-07-27\nauthor: test-agent\ntopic: exports\nstage: {kind}\n"
+        "status: draft\nrisk_profile: high\nreadiness: draft\n---\n\n"
+        "Publish once per request. Interrupt a client after publication, then retry "
+        "with the same key and observe one export at the destination.\n"
+    )
+    payload = json.dumps({"tool_name": "Write", "tool_input": {"file_path": str(path)}})
+    args = command(f"post-tool-use-validate-{kind}.sh")
+
+    path.write_text(content, encoding="utf-8")
+    valid = subprocess.run(args, cwd=repo, env=env, input=payload, capture_output=True, text=True)
+    path.write_text(content.replace("status: draft", "status:"), encoding="utf-8")
+    invalid = subprocess.run(args, cwd=repo, env=env, input=payload, capture_output=True, text=True)
+
+    assert valid.returncode == 0, valid.stdout + valid.stderr
+    assert valid.stdout == valid.stderr == ""
+    assert invalid.returncode == 2
+    assert "Missing required frontmatter key: status" in invalid.stderr
+    assert "ambient Python used" not in invalid.stderr

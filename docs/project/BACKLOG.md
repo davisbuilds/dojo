@@ -25,41 +25,6 @@ Fix simple, quick, or blocking issues inline when within the active task's scope
 
 ## Open
 
-### Resolve high-risk plan/spec validator friction; evaluate ceremony separately
-
-- **What**: tighten the `write-spec` and `write-plan` high-risk workflow and
-  validators around three reproducible papercuts. Separately evaluate whether
-  their required high-risk artifacts add disproportionate ceremony for local
-  migrations; a lighter risk tier remains a proposal, not an accepted design.
-- **Why or evidence, 2026-11-28**: observed live while authoring a high-risk
-  storage, indexing, and startup-health spec and execution plan:
-  1. `validate_plan.py` hard-fails a `readiness: draft` plan whenever its linked
-     spec is still `readiness: draft`, forcing sequential spec finalization
-     before validating a companion draft plan.
-  2. `validate_spec.py` and `validate_plan.py` match readiness markers with
-     exact single-word regexes (`Adversarial critique: complete`,
-     `Closure critique: complete`), rejecting natural summaries such as
-     `completed (...)` or `passed`.
-  3. `validate_plan.py`'s `\bonly\b` weak-acceptance advisory regex
-     false-positives on hyphenated domain terms (`read-only`, `OTEL-only`).
-  4. The full high-risk addendum (8 separate readiness tables across spec +
-     plan plus separate adversarial and closure critiques on both artifacts)
-     adds noticeable overhead for local single-host database/runtime refactors,
-     and adversarially prompted critics can over-classify stylistic points as
-     blocking unless explicitly guided to distinguish execution blockers from
-     ceremony.
-- **Reverified, 2026-12-09**: `validate_plan.py` still requires a ready linked
-  spec even for a draft plan, and `test_high_risk_plan_requires_ready_linked_spec`
-  explicitly asserts that behavior. Both validators still require exact
-  `complete` critique markers; the plan advisory still matches `\bonly\b`.
-  The workflow-overhead observation above is qualitative, not a timing study.
-- **Next**: separate draft-time vs ready-time plan validation in
-  `validate_plan.py`, accept normalized readiness marker tokens (or document
-  the exact tokens inline in the templates), ignore hyphenated compounds in the
-  `\bonly\b` advisory check, and consider a lighter "persisted-state /
-  local-migration" tier (or streamlined critique prompt + compact failure/recovery
-  table) alongside the full multi-actor security high-risk protocol.
-
 ### Review test requirements against the current skill design principles
 
 - **What**: review validators and their tests together for requirements that no
@@ -74,12 +39,14 @@ Fix simple, quick, or blocking issues inline when within the active task's scope
   prompt blocks, instruction-count limits, and exact skeleton-prose assertions;
   its tooling retains draft-hygiene, citation, and CLI coverage. Remaining
   candidates include fixed profile vocabulary/membership in
-  `tests/test_profiles_definitions.py` and plan/spec validator requirements.
+  `tests/test_profiles_definitions.py`.
   By 2026-11-20 (`8b9c86d`) the suite had grown to 1,114 collected cases; the
   category counts above are from the earlier inventory. Source review on
   2026-12-09 still finds fixed profile membership assertions and the high-risk
-  plan/spec requirements. Skill prose anchors are now advisory even under
-  `--strict`; do not reopen that resolved packaging concern.
+  plan/spec requirements. The 2026-12-10 planning revision removes the fixed
+  layout and critique-marker assertions while retaining mechanical integrity
+  coverage; the remaining profile assertions still need review. Skill prose
+  anchors are now advisory even under `--strict`; do not reopen that resolved packaging concern.
 - **Next**: identify the current consumer or protected failure for each disputed
   requirement before keeping, narrowing, replacing, or retiring it. Change the
   owning instructions, validators, and tests together. Keep coverage for safe

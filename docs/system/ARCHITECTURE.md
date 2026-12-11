@@ -57,8 +57,8 @@ Hooks run at defined lifecycle events and are configured in `.claude/settings.js
 | `pre-tool-use-git-push-protected-branch.sh` | PreToolUse (Bash) | Blocks pushes to protected branches unless an explicit override token is present |
 | `pre-tool-use-validate-skill.sh` | PreToolUse (Write/Edit) | Validates SKILL.md frontmatter; blocks on failure |
 | `post-tool-use-regen-manifest.sh` | PostToolUse (Write/Edit) | On SKILL.md or `skills/_fragments/*` edits, expands opt-in fragment composition, regenerates `skills.json`, then rebuilds the catalog |
-| `post-tool-use-validate-spec.sh` | PostToolUse (Write/Edit) | Validates `docs/specs/*-spec.md` against the `write-spec` contract schema; forbids plan-shaped content, conditionally enforces high-risk IDs/scenarios/readiness, and advises on obvious weak acceptance gates |
-| `post-tool-use-validate-plan.sh` | PostToolUse (Write/Edit) | Validates `docs/plans/*-plan.md` against the `write-plan` execution schema; resolves target-repository paths, conditionally enforces linked-spec coverage/task/file grounding/readiness, and advises on obvious weak acceptance gates |
+| `post-tool-use-validate-spec.sh` | PostToolUse (Write/Edit) | Checks metadata, non-empty content, and duplicate explicit criterion definitions in `docs/specs/*-spec.md`; body layout and acceptance quality belong to agent review |
+| `post-tool-use-validate-plan.sh` | PostToolUse (Write/Edit) | Checks metadata and optional explicit spec/task/file references in `docs/plans/*-plan.md`; a ready high-risk plan requires its explicitly linked spec to be high-risk and ready |
 | `post-tool-use-validate-doc.sh` | (shared body) | Called by the spec and plan hooks; resolves the edited file to a repository-relative path, so absolute and relative `file_path` values both match |
 | `stop-hook-skill-structure.sh` | Stop | Validates modified skill directories have valid SKILL.md and release-version bumps |
 | `stop-hook-session-retro.sh` | Stop | Non-blocking reminder to capture still-missing consequential knowledge only when authorized; skips already-captured or unnecessary updates |
@@ -119,9 +119,10 @@ consultation requires, not whether a higher-priority instruction may be skipped.
 
 Brainstorming defaults to conversational synthesis. Specs and plans are saved
 when requested, project-required, or useful for coordination, and reuse accepted
-contracts and fresh evidence. A formal high-risk plan still requires a ready
-high-risk spec. Saved spec/plan validators enforce the substantive schemas and
-conditional risk checks; handoff sections and numbered menus are optional.
+contracts and fresh evidence. High-risk work can reuse a sufficient accepted
+contract without creating a separate spec. Linked drafts may develop together.
+Validators check mechanical integrity; agents review the outcome, feasibility,
+and relevant risks. Templates, body layout, and handoff sections are optional.
 
 ### Pre-execution artifact metadata
 
@@ -133,12 +134,12 @@ unresolved author; legacy artifacts remain valid without retroactive attribution
 
 New `write-spec` and `write-plan` artifacts declare `risk_profile: routine|high`
 and `readiness: draft|ready` separately from delivery `status`. Missing fields on
-legacy artifacts default to routine/draft. Routine artifacts use the documented
-schema with optional handoff content. High-risk artifacts activate progressively
-disclosed authority, safety,
-traceability, evidence-lifecycle, capability-gate, and critique-closure sections;
-the validators enforce their deterministic structure while semantic correctness
-remains an adversarial-review responsibility.
+legacy artifacts default to routine/draft. Risk selects relevant authority,
+recovery, compatibility, and evidence concerns for review; it does not prescribe
+sections or a fixed number of critiques. Readiness records resolution of material
+blockers, separately from operational approval and observed runtime behavior.
+The exact metadata and optional reference checks are documented in
+[Operations](OPERATIONS.md#validate-a-spec-or-plan).
 
 ## Test Tiers
 

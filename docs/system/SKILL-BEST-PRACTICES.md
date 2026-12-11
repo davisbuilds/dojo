@@ -43,8 +43,9 @@ waive those rules; it can avoid expanding the work after consultation.
 
 Reuse accepted tickets, conversations, contracts, and fresh proof. Publish a
 separate artifact when requested, required by the project, or useful for a
-specific consumer such as a later executor or reviewer. Formal spec/plan schemas
-still apply when those artifacts are produced, including their high-risk gates.
+specific consumer such as a later executor or reviewer. Saved specs and plans
+retain their metadata conventions and substantive high-risk review; their body
+structure serves the work.
 
 For example, a settled CLI addition can consult output-contract guidance while
 being implemented. An investigation-only request can finish with a supported

@@ -7,16 +7,16 @@ safe, visible, and bounded.
 
 ## Triage The Unknown
 
-| Kind | Action before handoff | Where it belongs |
+| Kind | Action | Useful record |
 | --- | --- | --- |
 | Answerable now | Inspect the project, docs, or evidence and record the resolved constraint. | Contract / assumptions |
-| Contract-blocking decision | Ask the user or use the appropriate decision skill; do not plan yet. | Resolved contract decision |
-| Irreducible future uncertainty | State the signal that reveals it and the containment expectation. It must not change the current contract. | Assumptions And Constraints |
-| Future choice | Exclude it from this delivery and say when to revisit it. | Out of Scope |
+| Contract-blocking decision | Resolve the choice before dependent execution; draft alternatives may help. | Resolved contract decision |
+| Irreducible future uncertainty | State the signal that reveals it and the containment expectation. It must not change the current contract. | Assumptions or constraints |
+| Future choice | Exclude it from this delivery and say when to revisit it. | Scope exclusions |
 
-An `Open Questions` entry is not a parking lot. A ready contract says `None`, or
-explains why the retained question is non-blocking and cannot change scope,
-success criteria, or verification.
+A ready contract has no unresolved decision that can change scope, acceptance,
+or verification. Explain any retained uncertainty and what contains it; no
+particular section or literal completion marker is required.
 
 ## Work With The User
 
@@ -49,8 +49,9 @@ boundary check is enough. For a high-impact change, consider:
   expected safe behavior while it is investigated.
 
 These lenses discover candidates for investigation; they do not justify adding
-speculative scope. If a finding changes the contract, resolve it before planning.
-If it does not, make it an explicit bounded assumption or future follow-up.
+speculative scope. If a finding changes the contract, resolve it before dependent execution.
+Drafting can continue while the decision remains visible. Other findings may be
+bounded assumptions or future follow-ups.
 
 ## Escalation
 
@@ -58,5 +59,6 @@ If it does not, make it an explicit bounded assumption or future follow-up.
 - Use `first-principles` when an architectural trade-off dominates the decision.
 - Use `deep-research` when the contract depends on facts not available locally.
 
-The resulting spec remains mechanism-free: record the decision and the
-observable end state, not the code or task sequence that will realize it.
+Keep the decision and observable end state distinguishable from a proposed
+implementation. Include implementation context when useful without making one
+mechanism the acceptance criterion.

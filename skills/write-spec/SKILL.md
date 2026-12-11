@@ -2,7 +2,7 @@
 name: write-spec
 description: 'Define what done means before building: observable outcomes, acceptance criteria, and how to verify them. Use when material target decisions remain unresolved or a durable specification is requested or needed for coordination. Reuse an accepted ticket, conversation, or contract when it already defines the target.'
 skill-type: workflow
-version: 3.0.1
+version: 4.0.0
 ---
 
 # Write Spec
@@ -51,78 +51,68 @@ Follow higher-priority harness loading rules.
    path/mtime-derived columns so natural keys and normalizations are declared up
    front.
 4. **Capture only what needs persistence.** Amend an existing contract or create
-   the requested artifact. Resolve contract-changing questions before planning
-   or implementation; identify remaining non-blocking uncertainty honestly.
+   the requested artifact. Resolve contract-changing questions before dependent
+   execution; drafts and unrelated investigation can continue. Identify remaining
+   non-blocking uncertainty honestly.
 
 ## Output
 
 For consultation, integrate decisions and acceptance evidence into the current
-task. No separate file is required. For a durable spec, use the contract schema
+task. No separate file is required. For a durable spec, use the metadata convention
 below and link existing decisions/evidence rather than restating them at length.
-A formal spec states WHAT; implementation files and ordered tasks belong in an
-execution plan when one is needed.
+Keep the accepted outcome distinguishable from a proposed implementation. A
+combined document can include both when that serves its readers.
 
 <!-- INCLUDE: risk-profile-gate -->
 <!-- AUTO-GENERATED from skills/_fragments/risk-profile-gate.md — do not edit -->
-## Risk Profile Gate
+## Risk Profile
 
-Classify each new artifact before drafting:
+For a new artifact, record `risk_profile: routine|high` and
+`readiness: draft|ready` separately from delivery `status`.
 
-- `routine` — the default; keep the normal template and validation path lean.
-- `high` — use when credentials or privilege separation, remote/destructive
-  effects, cross-system state agreement, retries/concurrency/queues, executable
-  untrusted input, external policy decisions, or persisted-state migration can
-  make a plausible-looking artifact unsafe or infeasible.
+- `routine` is the default.
+- `high` applies when authority, sensitive data, irreversible effects, migration,
+  or agreement across retries and partial failures makes a plausible mistake
+  consequential. Judge the actual boundary and consequence, not a keyword or
+  the number of files.
 
-Record `risk_profile: routine|high` and `readiness: draft|ready` separately from
-delivery `status`. Legacy artifacts without these fields remain routine/draft.
-For `high`, load this skill's high-risk reference and addendum; do not add those
-sections to routine work. Reclassify when repository evidence reveals a trigger.
+Legacy artifacts without these fields remain routine/draft. Reclassify when
+source or runtime evidence changes the risk. For high-risk work, consult the
+relevant parts of this skill's risk reference; its addendum is optional. The
+classification selects review concerns, not a mandatory document layout.
 <!-- /INCLUDE: risk-profile-gate -->
 
-This gate classifies a new or revised spec artifact; it does not require one
-merely because guidance was consulted. Regardless of artifact choice, unresolved
+This classification applies to a new or revised spec artifact; consultation
+alone does not require one. Regardless of artifact choice, unresolved
 authority, privacy, migration/recovery, or verification concerns must be resolved
 before the dependent action. Do not downgrade an existing high-risk contract to
-avoid its readiness requirements.
+bypass unresolved concerns.
 
-## Saved Contract Schema
+## Saved Contracts
 
-Use `assets/spec-template.md` for a new artifact at
-`docs/specs/YYYY-MM-DD-<topic>-spec.md`, or update the existing contract. Reuse the
-topic slug of a related design summary when available.
+Use `assets/spec-template.md` as an optional starting point at
+`docs/specs/YYYY-MM-DD-<topic>-spec.md`, or update an existing contract. Rename,
+combine, or omit sections to suit the work. Acceptance can use prose, examples,
+a manual check, or a command; code formatting does not make it falsifiable.
 
-Required frontmatter: `date`, resolved `author`, `topic`, `stage: spec`,
-`status`, `source`, `risk_profile`, and `readiness`. New artifacts start with
-`status: draft`; update delivery status as work lands. `readiness` describes
-whether the contract is ready for use, separately from implementation status.
-Legacy artifacts keep their supported schema.
+Keep `date`, `topic`, `stage: spec`, and delivery `status` in frontmatter. New
+artifacts also name the producing agent in `author` and record `risk_profile`
+and `readiness`. `source` is optional provenance. Start unfinished work as a
+draft; delivery status and readiness describe different things. Legacy documents
+without risk/readiness remain routine/draft and need no invented attribution.
 
-Required sections:
+Give readers the problem, intended behavior, scope, relevant constraints, and
+how success will be established. Keep unresolved decisions visible. Stable IDs
+help when other artifacts need to cite individual criteria; they are optional.
+Preserve existing cited identifiers rather than renumbering them for appearance.
+A handoff belongs only where another consumer needs it.
 
-- `# <Title> Spec`
-- `## Problem` — the need and relevant context.
-- `## Contract` — observable end-state and at least one concrete verification
-  command/check in an inline code span.
-- `## Success Criteria` — the behaviors that establish success.
-- `## Evaluation` — proof appropriate to those criteria. Product/experiment
-  thresholds belong here only when the work is actually a measurable bet.
-- `## Scope` — included and excluded outcomes.
-- `## Assumptions And Constraints` — relevant limits and bounded uncertainty.
-- `## Open Questions` — None, or explicitly non-blocking with the reason.
+For `high`, consult `references/high-risk-contract.md` for relevant failure and
+authority concerns. The addendum is an optional set of prompts, not required
+sections or scenario classes. Review the actual risks before declaring readiness;
+a copied checklist or completion phrase is not review evidence.
 
-`## Handoff` is optional. If useful, state the actual next action or consumer;
-there is no required menu. Do not add task breakdowns, file lists, or ordered
-implementation steps to a formal contract.
-
-For `high`, load `references/high-risk-contract.md` and
-`assets/high-risk-spec-addendum.md`: retain authority/safety outcomes, stable
-criterion/scenario IDs, and negative/recovery/concurrency/legacy scenarios.
-Keep `readiness: draft` through validation, adversarial critique, revision, and
-closure critique. Set it to `ready` only after blocking findings are closed.
-Use a critique subagent when supported and authorized; otherwise critique inline.
-
-## Verification
+## Verification And Review
 
 For a saved spec, run:
 
@@ -130,21 +120,31 @@ For a saved spec, run:
 python3 <skill-dir>/scripts/validate_spec.py docs/specs/<filename>.md
 ```
 
-Fix schema errors. Weak-acceptance advisories are prompts for judgment, not
-schema failures. Validation proves structure, not that the proposed check proves
-the outcome or the authority/recovery model is sound.
+Fix the reported metadata and reference-integrity errors. The validator does not
+assess acceptance quality, require a layout, or establish readiness.
 
-Before calling the target ready, confirm acceptance is falsifiable and no open
-decision changes scope, success criteria, or verification. High-risk artifacts
-also require the review closure described above. Report only supported readiness
-and relevant remaining questions; no exact completion phrase is required.
+Review whether the target is clear, its acceptance could detect a plausible
+failure, and unresolved decisions affect dependent work. A blocking finding
+identifies the concrete failure, missing decision, or inadequate evidence and
+explains its consequence. Heading preferences and extra tables are not blockers.
+
+Scale review to uncertainty and consequence. For consequential work, use an
+independent review agent when supported and authorized; otherwise state the
+review limitation. After substantive fixes, check that the findings are resolved;
+a separate closure pass is useful when the changes warrant it, not a mandatory
+second ceremony for every artifact. Set `readiness: ready` only when material
+blockers are resolved, preserving a concise review result or reference where
+another consumer needs it. Approval and runtime proof remain separate.
+
+Report supported readiness and meaningful limits. No exact completion phrase or
+extra document is required.
 
 ## Resources
 
 - `assets/spec-template.md` — saved contract scaffold.
 - `references/uncertainty-triage.md` — unresolved-decision guidance.
 - `references/high-risk-contract.md` and `assets/high-risk-spec-addendum.md` —
-  conditional safety, traceability, and review protocol.
+  risk-specific review guidance and optional prompts.
 - `commands/workflows/spec.md` — explicit specification command wrapper.
 
 ## Sibling Skills

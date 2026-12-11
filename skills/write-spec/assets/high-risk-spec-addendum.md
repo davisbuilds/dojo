@@ -1,21 +1,13 @@
-## Authority And Safety
+## Optional Risk Prompts
 
-- State each actor's observable allowed and forbidden authority.
-- State identity, authorization, policy, and evidence-freshness rules.
-- State invariants across partial failure, retry, recovery, and unsupported
-  external policy.
+Use only the concerns relevant to this contract, in whichever section or linked
+reference best serves its readers. These prompts are not required headings or
+fields.
 
-## Evaluation Scenarios
-
-- EV-NEG-01: Forbidden behavior fails with no prohibited side effect.
-- EV-REC-01: Interrupted or partially completed work reaches a safe outcome.
-- EV-CON-01: Concurrent or retried work preserves the contract invariants.
-- EV-LEG-01: Legacy or version-skewed state is rejected, contained, or migrated
-  without widening authority.
-
-## Readiness Review
-
-- Deterministic validation: pending
-- Adversarial critique: pending
-- Closure critique: pending
-- Blocking findings: pending
+- Which actors may cause which effects, and what must stay forbidden?
+- What happens when identity, policy, or evidence is missing or stale?
+- Which partial failures, retries, concurrent operations, or legacy inputs could
+  violate the intended outcome? What safe outcome is required?
+- What observation would disprove each consequential claim?
+- Which material decisions remain open, what do they block, and what review or
+  evidence resolves them?

@@ -41,8 +41,8 @@ accessibility compliance.
 | `api-design` | Design, review, or consult API, event, interface, and machine-output contracts during implementation |
 | `loop-design` | Design bounded tasks, recurring monitoring, and experiments with appropriate evidence, stopping rules, and recovery; optional portable brief (`/loop-design`) |
 | `brainstorming` | Clarify direction through conversation; save a design summary when useful or requested |
-| `write-spec` | Resolve acceptance decisions or write a requested durable contract; reuse settled targets and retain conditional high-risk readiness |
-| `write-plan` | Plan dependencies, rollout, and proof when needed; accept tickets/conversations and retain conditional high-risk traceability and review |
+| `write-spec` | Resolve acceptance decisions or write a requested durable contract; reuse settled targets with flexible structure, mechanical checks, and risk-aware review |
+| `write-plan` | Plan dependencies, rollout, and proof when needed; accept tickets/conversations with flexible structure, explicit-reference checks, and risk-aware review |
 | `blind-spots` | Find what you don't know about one change — blind spot pass before it's built, or a brief-then-quiz before you merge (never scored, never gating) |
 | `cli-design` | CLI design or focused interface consultation during implementation |
 | `verification-tooling` | Build and maintain repeatable consumer verification paths, including setup, evidence, cleanup, and drift repair |

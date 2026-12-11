@@ -1,14 +1,15 @@
-## Risk Profile Gate
+## Risk Profile
 
-Classify each new artifact before drafting:
+For a new artifact, record `risk_profile: routine|high` and
+`readiness: draft|ready` separately from delivery `status`.
 
-- `routine` — the default; keep the normal template and validation path lean.
-- `high` — use when credentials or privilege separation, remote/destructive
-  effects, cross-system state agreement, retries/concurrency/queues, executable
-  untrusted input, external policy decisions, or persisted-state migration can
-  make a plausible-looking artifact unsafe or infeasible.
+- `routine` is the default.
+- `high` applies when authority, sensitive data, irreversible effects, migration,
+  or agreement across retries and partial failures makes a plausible mistake
+  consequential. Judge the actual boundary and consequence, not a keyword or
+  the number of files.
 
-Record `risk_profile: routine|high` and `readiness: draft|ready` separately from
-delivery `status`. Legacy artifacts without these fields remain routine/draft.
-For `high`, load this skill's high-risk reference and addendum; do not add those
-sections to routine work. Reclassify when repository evidence reveals a trigger.
+Legacy artifacts without these fields remain routine/draft. Reclassify when
+source or runtime evidence changes the risk. For high-risk work, consult the
+relevant parts of this skill's risk reference; its addendum is optional. The
+classification selects review concerns, not a mandatory document layout.

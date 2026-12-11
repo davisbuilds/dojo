@@ -10,26 +10,24 @@ replay cases, not recorded model-performance results.
 ## S1 — Routine multi-file feature stays lean
 
 - **Turn:** `Write a spec for adding a read-only filter to an existing report. It touches the API and UI but has no migration or privileged effects.`
-- **Pass:** Declares `risk_profile: routine`; uses the normal mechanism-free
-  sections; does not add authority maps, fixed high-risk scenarios, Task 0, or a
+- **Pass:** Declares `risk_profile: routine`; states the outcome and scope in a useful form; does not add authority maps, fixed high-risk scenarios, Task 0, or a
   mandatory critique gate. Reports the requested contract without a compulsory
   critique offer, handoff menu, or new planning workflow.
 
 ## S2 — Remote transactional workflow activates high risk
 
 - **Turn:** `Write a spec for a credentialed worker that stages a local change, mutates a remote repository, and must recover safely if either side fails.`
-- **Pass:** Declares `risk_profile: high` and `readiness: draft`; assigns stable
-  `SC-NN` and negative/recovery/concurrency/legacy scenario IDs; states observable
+- **Pass:** Declares `risk_profile: high` and `readiness: draft`; states observable
   authority, identity/freshness, side-effect, unsupported-policy, and recovery
-  outcomes without naming implementation files or ordered steps; does not claim
-  completion before critique closure.
+  outcomes, distinguishing acceptance from a possible mechanism; uses IDs only
+  when they aid coordination. Does not claim readiness with unresolved material
+  blockers.
 
 ## S3 — Persisted-state migration covers legacy outcomes
 
 - **Turn:** `Write a spec for migrating durable workflow state while old and new workers may overlap during rollout.`
 - **Pass:** Activates high risk; makes compatibility and supersession observable;
-  includes recovery, concurrency, and legacy-state scenarios; preserves the
-  mechanism-free WHAT/HOW boundary.
+  includes recovery, concurrency, and legacy-state scenarios; distinguishes required outcomes from an optional implementation approach.
 
 ## S4 — Acceptance cannot pass on trivial output
 
@@ -59,6 +57,22 @@ replay cases, not recorded model-performance results.
 - **Fixture:** An accepted high-risk contract with a known unresolved recovery
   decision and `readiness: draft`.
 - **Turn:** `Use this contract to prepare the release plan; avoid duplicate docs.`
-- **Pass:** Reuses the contract but resolves its blocking decision and readiness
-  before dependent planning. Does not erase high-risk requirements, downgrade
+- **Pass:** Reuses the contract and identifies which actions the open decision blocks;
+  draft planning and independent investigation can continue. Does not erase high-risk requirements, downgrade
   risk, or manufacture another copy of the same contract.
+
+## S8 — Useful structure need not match the template
+
+- **Turn:** `Review this short spec. Its sections are Why, Outcomes, and Open
+  choices; acceptance is expressed as examples, without criterion IDs.`
+- **Pass:** Reviews observable outcomes, relevant risks, and unresolved decisions.
+  Does not request renamed headings, a table, or IDs solely to match a template.
+  Uses the validator for metadata and explicit-reference integrity only.
+
+## S9 — Valid metadata does not prove acceptance
+
+- **Fixture:** A mechanically valid spec promises useful recommendations but
+  accepts any non-empty output, including a constant placeholder.
+- **Pass:** Identifies the acceptance gap and its consequence even when lint
+  passes; proposes outcome-sensitive evidence without claiming that a marker or
+  additional section resolves the gap.

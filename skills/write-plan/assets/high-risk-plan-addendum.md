@@ -1,57 +1,16 @@
-## High-Risk Readiness
+## Optional Execution Risk Prompts
 
-### Traceability
+Use only the concerns relevant to the work, in prose, a diagram, a table, or an
+existing reference. These prompts are not required headings or task fields.
 
-| Contract ID | Task | Proof |
-| --- | --- | --- |
-| SC-01 | Task 0 | `command` |
-| EV-NEG-01 | Task 0 | `command` |
-| EV-REC-01 | Task N | `command` |
-| EV-CON-01 | Task N | `command` |
-| EV-LEG-01 | Task N | `command` |
-
-### Capability And Authority Map
-
-| Actor | Allowed | Forbidden | Effective-runtime proof |
-| --- | --- | --- | --- |
-| Actor | Allowed outcome | Forbidden outcome | `command` plus host observation |
-
-### Side Effects And Failure Windows
-
-| Effect | Before | After | Recovery |
-| --- | --- | --- | --- |
-| Effect | Observable state | Observable state | Idempotent action |
-
-### Evidence Lifecycle
-
-| Evidence | Trusted producer | Created | Claim | Consumers | Freshness |
-| --- | --- | --- | --- | --- | --- |
-| Artifact | Producer | Phase/task | Exact claim | Named consumers | Invalidation rule |
-
-### Consumer Closure
-
-- Map producers, duplicates, cadence, outcomes, supersession, retries,
-  compatibility, and cleanup consumers; update atomically or state the safe
-  transitional invariant.
-
-### Lifecycle And Compatibility
-
-- State behavior for legacy state, version skew, partial rollout, retry, and
-  supersession.
-
-### Execution Hooks
-
-- Review dependency, startup, build, migration, and lifecycle hooks that may run
-  before the intended guardrail.
-
-### Capability Stop Gates
-
-- Task 0 probes allowed and forbidden effective-runtime behavior, indirect
-  paths, ambient authority, relevant state classes, and fingerprint invalidation.
-
-### Readiness Review
-
-- Deterministic validation: pending
-- Adversarial critique: pending
-- Closure critique: pending
-- Blocking findings: pending
+- What authority and ambient credentials does each effect use?
+- Where can execution stop between effects, and how will recovery or
+  reconciliation establish a safe state?
+- What must agree across producers, readers, retries, duplicates, legacy state,
+  and cleanup? What makes a partial rollout safe?
+- Which evidence is consumed later, who produces it, and what protects its
+  identity, capture, and freshness?
+- Which unproven assumption needs a runtime probe before a dependent action?
+- What would show that the proposed proof missed the outcome or passed on an
+  empty/trivial case?
+- Which review findings remain blocking, and what evidence closes them?
