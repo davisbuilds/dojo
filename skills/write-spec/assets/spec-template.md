@@ -9,28 +9,72 @@ risk_profile: routine
 readiness: draft
 ---
 
-# Topic Title
+# Topic Title Spec
 
-This is a starting point. Replace the placeholders and adapt the body to the
-work; headings, order, and tables are optional.
+Optional scaffold: keep, rename, combine, or omit sections to serve the work.
+Replace placeholders; prose, examples, tables, and commands are all valid ways
+to express acceptance. Use the high-risk addendum where its concerns apply.
 
-## Outcome And Scope
+## Problem
 
-Explain the problem, who needs the change, and what must be true when it is
-finished. State relevant boundaries and exclusions. Link accepted context
-instead of repeating it.
+Who is affected, what they do today, and why this matters now.
 
-## Acceptance And Evidence
+## Contract
 
-Describe observable success and a check that would expose a plausible failure.
-Use prose, examples, manual checks, or commands as appropriate. For a refactor,
-identify the reference behavior and result-deciding edge cases. Use stable IDs
-only when other artifacts need to cite individual criteria.
+When this ships, *[observable behavior]* holds, verified by `command-or-check`.
 
-## Decisions And Risks
+State the observable end-state and how to establish it with a command, example,
+or manual check. Keep acceptance distinguishable from a proposed implementation;
+include implementation context when useful. Pin a meaningful magnitude, floor, or
+rate when mere existence, positive sign, non-emptiness, or completion could pass.
 
-Record constraints and unresolved choices that affect the outcome or its proof.
-A draft can contain open questions; explain what they block. Capture relevant
-failure and recovery expectations here or in the optional high-risk prompts.
-Review the substance before marking readiness, and retain a useful review
-result or link when someone else needs to rely on it.
+## Success Criteria
+
+- Concrete behavior visible when it works.
+- Another observable, checkable behavior.
+
+## Evaluation
+
+How the contract is measured.
+
+For behavior-preserving work, define the reference behavior on ties, duplicates,
+empty inputs, and other result-deciding edges; probe structural assumptions
+against representative real data; include those edges in differential fixtures.
+
+If this is a measurable product/experiment bet, set thresholds:
+- Kill: signal that says stop.
+- Scale: signal that says invest more.
+- Graduate: signal that says it is done / promote it.
+
+Omit the thresholds for mechanical or system specs.
+
+## Scope
+
+### In Scope
+
+- Outcomes included in this contract (name results, not files).
+
+### Out of Scope
+
+- Outcomes explicitly excluded.
+
+## Assumptions And Constraints
+
+- Assumptions that shape the target.
+- Constraints (technical, schedule, dependency, policy).
+- For irreducible future uncertainty that does not change this contract: state
+  its observable signal and containment expectation.
+
+## Open Questions
+
+- Unresolved decision, its consequence, and the action it blocks.
+
+Drafts and unrelated investigation may continue while decisions remain open.
+Before declaring readiness, resolve material blockers; describe any remaining
+uncertainty and its containment. No literal completion marker is required.
+
+## Handoff
+
+Optional: omit this section if there is no useful handoff. Otherwise state the
+actual next action, consumer, or execution context, reusing existing authority.
+No numbered menu or additional workflow is required.

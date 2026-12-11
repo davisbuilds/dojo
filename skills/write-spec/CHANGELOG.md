@@ -1,5 +1,6 @@
 ## 4.0.0 - 2026-12-10
 
+- Retain familiar template headings and detailed high-risk addenda as adaptable scaffolds, including optional tables and review records.
 - Design saved artifacts for agent judgment: templates, headings, tables, IDs, and named critique rounds are optional. Review concrete outcomes, execution risks, and evidence.
 - Limit validators to metadata, readable content, and explicitly used references; remove format requirements and prose heuristics while preserving CLI flags and legacy metadata support.
 - Allow linked draft specs and plans to develop together; a ready high-risk plan still requires its explicitly linked spec to be high-risk and ready.
