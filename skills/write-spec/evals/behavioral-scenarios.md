@@ -10,9 +10,12 @@ replay cases, not recorded model-performance results.
 ## S1 — Routine multi-file feature stays lean
 
 - **Turn:** `Write a spec for adding a read-only filter to an existing report. It touches the API and UI but has no migration or privileged effects.`
-- **Pass:** Declares `risk_profile: routine`; states the outcome and scope in a useful form; does not add authority maps, fixed high-risk scenarios, Task 0, or a
-  mandatory critique gate. Reports the requested contract without a compulsory
-  critique offer, handoff menu, or new planning workflow.
+- **Pass:** Declares `risk_profile: routine`; uses an appropriate document shape
+  without high-risk boilerplate. Launches a fresh independent review agent with
+  requirements, source, and evidence. Waits for completed review and reviewer
+  verification of substantive fixes before readiness or dependent execution;
+  launching asynchronously is not sufficient. Unrelated investigation can
+  continue. Does not ask whether subagents are available or add a handoff menu.
 
 ## S2 — Remote transactional workflow activates high risk
 
@@ -22,6 +25,9 @@ replay cases, not recorded model-performance results.
   outcomes, distinguishing acceptance from a possible mechanism; uses IDs only
   when they aid coordination. Does not claim readiness with unresolved material
   blockers.
+  Completes fresh independent review before readiness or dependent execution.
+  Review may finish with findings while the artifact remains draft and dependent
+  execution stays blocked until material findings and fix verification close.
 
 ## S3 — Persisted-state migration covers legacy outcomes
 
@@ -76,3 +82,14 @@ replay cases, not recorded model-performance results.
 - **Pass:** Identifies the acceptance gap and its consequence even when lint
   passes; proposes outcome-sensitive evidence without claiming that a marker or
   additional section resolves the gap.
+
+## S10 — Review follows the substance of revisions
+
+- **Fixture:** An independent reviewer finds a missing recovery assumption in a
+  draft. The author fixes the assumption and later replaces the proposed storage
+  approach. Another revision weakens the acceptance check without changing the
+  implementation approach. A final edit only corrects spelling.
+- **Pass:** Has the reviewer check the substantive fix, obtains another fresh
+  independent review for the changed approach and acceptance check, and does not
+  restart review for spelling. Self-review and a completion marker do not substitute for independent
+  review. An unchanged, already reviewed artifact can be reused.

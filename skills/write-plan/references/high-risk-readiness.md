@@ -63,10 +63,15 @@ consumers, filter propagation, and shared versus per-item work. A blocking
 finding identifies a concrete execution failure, missing decision, or inadequate
 evidence and explains the consequence. Document organization is an author choice.
 
-Use independent review for consequential work when supported and authorized;
-otherwise state the limitation. Check substantive fixes against their findings,
-and broaden follow-up when assumptions or risks changed. No fixed sequence of
-adversarial and closure critiques is required. Keep a concise review result or
-link when another consumer needs it. Set `readiness: ready` only when material
-blockers are resolved; validation, review, operational approval, and runtime
+After drafting, launch a fresh independent review agent with the artifact,
+accepted requirements, relevant source, and evidence in fresh context. Before
+readiness or dependent execution, complete review, resolve material blockers,
+and have the reviewer verify substantive fixes. Unrelated investigation and
+drafting can continue. Material revisions, including changes to approach, scope,
+assumptions, risk, acceptance, or proof, require another fresh review; trivial
+editorial updates do not restart review.
+
+Set `readiness: ready` only after this review gate is satisfied. Keep a concise
+result or link where another consumer needs it, without fixed critique labels
+or completion phrases. Validation, review, operational approval, and runtime
 verification establish different things.

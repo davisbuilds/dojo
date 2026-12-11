@@ -136,8 +136,12 @@ New `write-spec` and `write-plan` artifacts declare `risk_profile: routine|high`
 and `readiness: draft|ready` separately from delivery `status`. Missing fields on
 legacy artifacts default to routine/draft. Risk selects relevant authority,
 recovery, compatibility, and evidence concerns for review; it does not prescribe
-sections or a fixed number of critiques. Readiness records resolution of material
-blockers, separately from operational approval and observed runtime behavior.
+sections or critique labels. Before readiness or dependent execution, every
+drafted spec or plan completes a fresh independent review, resolves material
+blockers, and receives reviewer verification of substantive fixes. Unrelated
+investigation and drafting can continue. Material revisions require another
+fresh review; trivial editorial updates do not. Readiness records this review
+gate separately from operational approval and runtime evidence.
 The exact metadata and optional reference checks are documented in
 [Operations](OPERATIONS.md#validate-a-spec-or-plan).
 

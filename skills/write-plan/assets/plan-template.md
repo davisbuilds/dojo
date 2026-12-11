@@ -119,6 +119,12 @@ Include only when this task creates or changes tests:
 | --- | --- | --- |
 | Requirement description | `command` | Deterministic pass signal |
 
+Before readiness or dependent execution, complete a fresh independent agent
+review, resolve material blockers, and have the reviewer verify substantive
+fixes. Unrelated investigation and drafting can continue. Material revisions,
+including changes to acceptance or proof, call for another fresh review; trivial
+editorial updates do not. Keep a concise result or link when useful.
+
 ## Handoff
 
 Optional: omit this section if there is no useful handoff. Otherwise state the

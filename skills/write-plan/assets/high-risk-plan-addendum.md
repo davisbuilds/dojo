@@ -2,9 +2,9 @@
 
 Optional scaffold: use the sections, tables, or individual prompts that help
 explain the actual risk. Rename, combine, or omit them; prose, diagrams, and
-links to existing evidence are equally valid. No fixed scenario classes, task
-numbers, or review rounds are required. Relevant risks still need resolution
-before dependent actions.
+links to existing evidence are equally valid. No fixed scenario classes or task
+numbers are required. Relevant risks still need resolution before dependent
+actions.
 
 ### Traceability
 
@@ -67,10 +67,13 @@ can change between measurement and use.
 ### Readiness Review
 
 - Mechanical checks and their result:
-- Review performed or linked findings:
+- Fresh independent review and linked findings:
 - Material blockers and the evidence that resolves them:
-- Follow-up review, when substantive revisions need it:
+- Reviewer verification of substantive fixes:
 
-Adapt or omit these record fields. Resolve material blockers before marking
-readiness; a completion phrase does not establish review. Review does not grant
-operational approval or replace runtime verification.
+Adapt or omit these record fields; the review itself is required. Before
+readiness or dependent execution, complete a fresh independent review, resolve
+material blockers, and have the reviewer verify substantive fixes. Unrelated
+investigation and drafting can continue. Material revisions, including changes
+to acceptance or proof, call for another fresh review; trivial editorial updates
+do not. Review does not grant operational approval or replace runtime verification.

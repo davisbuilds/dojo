@@ -398,6 +398,14 @@ plan's Git root; pass `--repo-root <path>` for relocated artifacts, or invoke fr
 the target root outside Git. These narrow checks do not validate every Markdown
 link or arbitrary prose reference.
 
+After drafting a routine or high-risk spec or plan, launch a fresh independent
+review agent with the artifact, accepted requirements, source, and evidence in
+fresh context. Before readiness or dependent execution, complete review, resolve
+material blockers, and have the reviewer verify substantive fixes. Unrelated
+investigation and drafting can continue. Material revisions, including changes
+to acceptance or proof, require another fresh review; trivial editorial updates
+and reuse of unchanged, already reviewed artifacts do not restart review.
+
 Review agents assess whether the artifact can achieve its outcome and expose
 plausible failures. Blocking findings name a concrete failure, missing decision,
 or inadequate proof and its consequence. Passing lint or review grants neither

@@ -128,13 +128,23 @@ failure, and unresolved decisions affect dependent work. A blocking finding
 identifies the concrete failure, missing decision, or inadequate evidence and
 explains its consequence. Heading preferences and extra tables are not blockers.
 
-Scale review to uncertainty and consequence. For consequential work, use an
-independent review agent when supported and authorized; otherwise state the
-review limitation. After substantive fixes, check that the findings are resolved;
-a separate closure pass is useful when the changes warrant it, not a mandatory
-second ceremony for every artifact. Set `readiness: ready` only when material
-blockers are resolved, preserving a concise review result or reference where
-another consumer needs it. Approval and runtime proof remain separate.
+After drafting a spec or plan, launch a fresh independent review agent. Give the
+reviewer the artifact, accepted requirements, relevant source, and evidence in
+fresh context, independent of the author's reasoning history. This applies to
+routine and high-risk artifacts; scale review depth to the work.
+
+Before readiness or dependent execution, complete the review, resolve material
+blockers, and have the reviewer verify substantive fixes. Unrelated investigation
+and drafting can continue while review is pending. After a material revision,
+including changes to approach, scope, assumptions, risk, acceptance, or proof,
+obtain another fresh independent review. Trivial editorial updates need no new
+review. Reusing an already reviewed, unchanged artifact or consulting this skill
+without drafting one does not start a new review cycle.
+
+Set `readiness: ready` only after this review gate is satisfied. Preserve a
+concise review result or reference where another consumer needs it. No fixed
+critique labels or completion phrases are required. Review does not grant
+operational approval or replace tests and runtime evidence.
 
 Report supported readiness and meaningful limits. No exact completion phrase or
 extra document is required.

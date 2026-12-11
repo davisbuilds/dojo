@@ -30,6 +30,13 @@ conversation, or existing contract can establish the target.
   The validator resolves paths from the target plan's Git root; use `--repo-root`
   for relocated artifacts. Fix mechanical integrity errors; use review to judge
   feasibility and evidence.
+- After drafting either routine or high-risk artifacts, launch a fresh independent
+  review agent with the artifact, accepted requirements, source, and evidence in
+  fresh context. Before readiness or dependent execution, complete review, resolve
+  material blockers, and have the reviewer verify substantive fixes. Unrelated
+  investigation and drafting can continue. Material revisions, including changes
+  to acceptance or proof, require another fresh review; trivial editorial updates
+  do not restart review.
 
 Report the plan and meaningful readiness limits. A handoff section is optional;
 there is no compulsory review menu or exact closing phrase. A plan-only request

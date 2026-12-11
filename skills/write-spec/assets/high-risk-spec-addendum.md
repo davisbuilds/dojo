@@ -26,10 +26,13 @@ Pair refusal checks with an allowed operation as a positive control.
 ## Readiness Review
 
 - Mechanical checks and their result:
-- Review performed or linked findings:
+- Fresh independent review and linked findings:
 - Material blockers and the evidence that resolves them:
-- Follow-up review, when substantive revisions need it:
+- Reviewer verification of substantive fixes:
 
-Adapt or omit these record fields. Resolve material blockers before marking
-readiness; no fixed critique rounds or completion phrases are required. Review
-does not grant operational approval or replace runtime verification.
+Adapt or omit these record fields; the review itself is required. Before
+readiness or dependent execution, complete a fresh independent review, resolve
+material blockers, and have the reviewer verify substantive fixes. Unrelated
+investigation and drafting can continue. Material revisions, including changes
+to acceptance or proof, call for another fresh review; trivial editorial updates
+do not. Review does not grant operational approval or replace runtime verification.

@@ -32,13 +32,15 @@ should identify a concrete failure, missing decision, or inadequate proof behind
 each blocking finding. Suggested organization or preferred vocabulary is not a
 blocking defect.
 
-Use independent critique for consequential or uncertain work when supported and
-authorized. Check substantive revisions against the findings they address;
-repeat the broader review when changed assumptions or consequences warrant it.
-Do not require a fixed number of named critique rounds.
+After drafting, launch a fresh independent review agent with the artifact,
+accepted requirements, relevant source, and evidence in fresh context. Before
+readiness or dependent execution, complete review, resolve material blockers,
+and have the reviewer verify substantive fixes. Unrelated investigation and
+drafting can continue. Material revisions, including changes to approach, scope,
+assumptions, risk, acceptance, or proof, require another fresh review; trivial
+editorial updates do not restart review.
 
-Before setting `readiness: ready`, resolve blockers affecting the contract and
-its dependent actions. Preserve a concise result or reference to the review
-where another consumer needs it. A marker saying complete is not evidence that
-review happened; deterministic validation proves only the checks it implements.
-Review cannot grant operational approval or replace tests and runtime proof.
+Set `readiness: ready` only after this review gate is satisfied. Keep a concise
+result or link where another consumer needs it, without fixed critique labels
+or completion phrases. Validation, review, operational approval, and runtime
+verification establish different things.

@@ -1,5 +1,6 @@
 ## 4.0.0 - 2026-12-10
 
+- Require a fresh independent review after drafting routine or high-risk artifacts, reviewer verification of substantive fixes, and a fresh review after material changes; trivial editorial updates do not restart review.
 - Retain familiar template headings and detailed high-risk addenda as adaptable scaffolds, including optional tables and review records.
 - Design saved artifacts for agent judgment: templates, headings, tables, IDs, and named critique rounds are optional. Review concrete outcomes, execution risks, and evidence.
 - Limit validators to metadata, readable content, and explicitly used references; remove format requirements and prose heuristics while preserving CLI flags and legacy metadata support.

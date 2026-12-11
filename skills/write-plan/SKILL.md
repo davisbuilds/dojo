@@ -145,13 +145,23 @@ partial-failure, authority, and recovery concerns without prescribing a fixed
 set of sections. Each blocking finding names a concrete execution failure,
 missing decision, or inadequate proof and its consequence.
 
-Use an independent review agent for consequential work when supported and
-authorized; otherwise state the review limitation. Follow up on substantive
-findings against the revision. Do not require two named critique passes or a
-copied completion marker regardless of what changed. Set `readiness: ready`
-only when material blockers are resolved; preserve a concise review result or
-reference where a consumer needs it. Review does not grant operational approval
-or replace tests and runtime evidence.
+After drafting a spec or plan, launch a fresh independent review agent. Give the
+reviewer the artifact, accepted requirements, relevant source, and evidence in
+fresh context, independent of the author's reasoning history. This applies to
+routine and high-risk artifacts; scale review depth to the work.
+
+Before readiness or dependent execution, complete the review, resolve material
+blockers, and have the reviewer verify substantive fixes. Unrelated investigation
+and drafting can continue while review is pending. After a material revision,
+including changes to approach, scope, assumptions, risk, acceptance, or proof,
+obtain another fresh independent review. Trivial editorial updates need no new
+review. Reusing an already reviewed, unchanged artifact or consulting this skill
+without drafting one does not start a new review cycle.
+
+Set `readiness: ready` only after this review gate is satisfied. Preserve a
+concise review result or reference where another consumer needs it. No fixed
+critique labels or completion phrases are required. Review does not grant
+operational approval or replace tests and runtime evidence.
 
 Report the artifact and meaningful readiness limits. Continue authorized work;
 a plan-only request ends with the plan.
