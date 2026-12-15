@@ -27,9 +27,36 @@ resolve_protected_branches() {
   printf '%s\n' "$configured" | tr ' ' '\n' | awk 'NF' | sort -u
 }
 
+expansion_placeholder=__DOJO_SHELL_EXPANSION__
+substitution_re='\$\(([^()]*)\)'
+backtick_re='`([^`]*)`'
+
+substitution_value() {
+  local -a words
+  read -ra words <<< "$1"
+  case "${words[*]}" in
+    "git branch --show-current"|"git rev-parse --abbrev-ref HEAD"|"git symbolic-ref --short HEAD") printf 'HEAD' ;;
+    *) printf '%s' "$expansion_placeholder" ;;
+  esac
+}
+
+collapse_substitutions() {
+  local text="$1" inner whole nested=""
+  while [[ "$text" =~ $substitution_re || "$text" =~ $backtick_re ]]; do
+    whole="${BASH_REMATCH[0]}"
+    inner="${BASH_REMATCH[1]}"
+    nested="$nested$inner"$'\n'
+    text="${text/"$whole"/$(substitution_value "$inner")}"
+  done
+  printf '%s\n%s' "$text" "$nested"
+}
+
 extract_push_args() {
   local segment="$1"
   local -a tokens
+  segment=${segment//\"/}
+  segment=${segment//\'/}
+  segment=${segment//\\/}
   read -ra tokens <<< "$segment"
   local n=${#tokens[@]}
   local i=0
@@ -65,7 +92,10 @@ extract_push_args() {
 
 command_has_override && exit 0
 
-segments_raw=$(printf '%s' "$command" | tr ';|&()' '\n\n\n\n\n')
+set -f
+line_continuation=$'\\\n'
+joined_command="${command//"$line_continuation"/ }"
+segments_raw=$(collapse_substitutions "$joined_command" | tr ';|&()' '\n\n\n\n\n')
 
 current_branch=$(git branch --show-current 2>/dev/null)
 protected_list=$(resolve_protected_branches)
@@ -75,12 +105,15 @@ while IFS= read -r segment; do
 
   positionals=""
   pushes_all=0
+  repo_option=0
   skip_next=0
   for tok in $push_args; do
     if [[ "$skip_next" == "1" ]]; then skip_next=0; continue; fi
     case "$tok" in
       --all|--mirror) pushes_all=1 ;;
-      -o|--push-option|--repo|--receive-pack|--exec) skip_next=1 ;;
+      --repo) repo_option=1; skip_next=1 ;;
+      --repo=*) repo_option=1 ;;
+      -o|--push-option|--receive-pack|--exec) skip_next=1 ;;
       -*) ;;
       *) positionals="$positionals $tok" ;;
     esac
@@ -90,18 +123,27 @@ while IFS= read -r segment; do
   has_refspec=0
   [[ $# -gt 1 ]] && has_refspec=1
 
+  destinations=""
+  idx=0
+  for p in $positionals; do
+    idx=$((idx + 1))
+    [[ "$idx" -eq 1 && "$repo_option" == "0" ]] && continue
+    p="${p#+}"
+    dst="${p##*:}"
+    dst="${dst#refs/heads/}"
+    if [[ "$dst" == *'$'* || "$dst" == *"$expansion_placeholder"* ]]; then
+      echo "Cannot tell which branch '${dst//$expansion_placeholder/\$(...)}' names because it depends on shell expansion. Spell the destination branch literally so the protected-branch guard can check it." >&2
+      exit 2
+    fi
+    if [[ "$dst" == "HEAD" || "$dst" == "@" ]]; then dst="$current_branch"; fi
+    destinations="$destinations $dst"
+  done
+
   for branch in $protected_list; do
     [[ -n "$branch" ]] || continue
     targeted=0
 
-    idx=0
-    for p in $positionals; do
-      idx=$((idx + 1))
-      [[ "$idx" -eq 1 ]] && continue
-      p="${p#+}"
-      dst="${p##*:}"
-      dst="${dst#refs/heads/}"
-      if [[ "$dst" == "HEAD" || "$dst" == "@" ]]; then dst="$current_branch"; fi
+    for dst in $destinations; do
       [[ "$dst" == "$branch" ]] && targeted=1
     done
 

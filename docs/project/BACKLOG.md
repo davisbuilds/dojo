@@ -198,3 +198,19 @@ Fix simple, quick, or blocking issues inline when within the active task's scope
   output, the pinned model) rather than their descriptions, and declare the pair
   only if the bundled path covers them; the `local-review` pair needs a
   maintainer decision because `local-review` is a `core` member.
+
+### Push guard: remaining spellings it misreads
+
+- **What**: `hooks/pre-tool-use-git-push-protected-branch.sh` resolves `HEAD`
+  and the no-refspec case from the hook's own working directory, so
+  `git -C <other-repo> push` or `cd <other-repo> && git push` is checked against
+  the wrong current branch. It accepts `DOJO_ALLOW_PROTECTED_PUSH=1` anywhere in
+  the command string, including inside an `echo`. A quoted option value with a
+  space before `push` (`git -c "user.name=A B" push origin main`) ends option
+  parsing early, so the push is not recognized.
+- **Why or evidence**: probed against the hook on 2026-12-15. The maintainer
+  approved fixing quoted refs, `src:dst` and force refspecs, and `--repo` that
+  day (shipped with tests); these three gaps were outside that decision.
+- **Next**: resolve the current branch with `git -C <dir>` when `-C` is given,
+  match the override only as a leading assignment on the push command, and
+  tokenize quoted words as single tokens; extend the parametrized tests.

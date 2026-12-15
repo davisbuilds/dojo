@@ -37,6 +37,27 @@ def run(repo: Path, command: str, branch: str = "feature") -> int:
         "git push --all origin",
         "git -C . push origin main",
         "git status && git push origin main",
+        'git push origin "main"',
+        "git push origin 'main'",
+        "git push origin \\main",
+        "git push origin 'HEAD:main'",
+        'git push origin "HEAD:main"',
+        'git push origin HEAD:"main"',
+        "git push origin 'feature:refs/heads/main'",
+        "git push origin refs/heads/feature:refs/heads/main",
+        'git push origin "+main"',
+        "git push origin '+HEAD:main'",
+        "git push origin :main",
+        "git push origin --delete main",
+        "git push --repo origin main",
+        "git push --repo=origin main",
+        "git push --repo origin HEAD:main",
+        "git push origin \\\nmain",
+        "git push origin $(git branch --show-current):main",
+        "git push origin `git branch --show-current`:main",
+        '"git" push origin main',
+        'bash -c "git push origin main"',
+        "echo $(git push origin main)",
     ],
 )
 def test_pushes_to_main_are_blocked_from_any_branch(repo: Path, command: str) -> None:
@@ -45,7 +66,17 @@ def test_pushes_to_main_are_blocked_from_any_branch(repo: Path, command: str) ->
 
 @pytest.mark.parametrize(
     "command",
-    ["git push", "git push origin", "git push origin HEAD", "git push origin +HEAD", "git push origin @"],
+    [
+        "git push",
+        "git push origin",
+        "git push origin HEAD",
+        "git push origin +HEAD",
+        "git push origin @",
+        "git push --repo=origin",
+        'git push -u origin "$(git branch --show-current)"',
+        "git push origin $(git rev-parse --abbrev-ref HEAD)",
+        "git push origin `git symbolic-ref --short HEAD`",
+    ],
 )
 def test_pushes_of_the_current_branch_are_blocked_on_main(repo: Path, command: str) -> None:
     assert run(repo, command, branch="main") == 2
@@ -63,7 +94,32 @@ def test_pushes_of_the_current_branch_are_blocked_on_main(repo: Path, command: s
         "git log main..feature",
         "echo git push origin main-backup",
         "DOJO_ALLOW_PROTECTED_PUSH=1 git push origin main",
+        "git push origin maintenance",
+        "git push origin feat/main-menu",
+        'git push origin "feat/main-menu"',
+        "git push origin 'HEAD:maintenance'",
+        "git push origin feature:refs/heads/main-backup",
+        "git push origin +main-old",
+        "git push origin main:feat/main-menu",
+        "git push --repo=origin feature",
+        "git push --repo origin maintenance",
+        "git push -o ci.skip origin feature",
+        'git push -u origin "$(git branch --show-current)"',
+        "git push origin `git branch --show-current`",
     ],
 )
 def test_other_commands_are_allowed(repo: Path, command: str) -> None:
     assert run(repo, command) == 0
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        'git push origin "$BRANCH"',
+        "git push origin HEAD:${target}",
+        "git push origin $(echo main)",
+        "git push origin `echo main`",
+    ],
+)
+def test_destinations_that_depend_on_expansion_are_blocked(repo: Path, command: str) -> None:
+    assert run(repo, command) == 2
