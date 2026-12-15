@@ -199,16 +199,17 @@ Fix simple, quick, or blocking issues inline when within the active task's scope
   only if the bundled path covers them; the `local-review` pair needs a
   maintainer decision because `local-review` is a `core` member.
 
-### Push guard: remaining spellings it misreads
+### Push guard: `git -C` target and unanchored override
 
 - **What**: `hooks/pre-tool-use-git-push-protected-branch.sh` resolves `HEAD`
   and the no-refspec case from the hook's own working directory, so
   `git -C <other-repo> push` or `cd <other-repo> && git push` is checked against
-  the wrong current branch. It accepts `DOJO_ALLOW_PROTECTED_PUSH=1` anywhere in
-  the command string, including inside an `echo`.
-- **Why or evidence**: probed against the hook on 2026-12-15. The maintainer
-  approved fixing quoted refs, `src:dst` and force refspecs, and `--repo` that
-  day (shipped with tests); these two gaps were outside that decision.
+  the wrong current branch. It also accepts `DOJO_ALLOW_PROTECTED_PUSH=1`
+  anywhere in the command string, including inside an `echo`.
+- **Why or evidence**: both probed against the hook on 2026-12-15. The
+  maintainer chose token-level fixes for quoted refs, refspecs and `--repo` that
+  day, and decided the hook guards against honest agent mistakes rather than a
+  determined bypass, so a full shell parser is out of scope.
 - **Next**: resolve the current branch with `git -C <dir>` when `-C` is given,
   match the override only as a leading assignment on the push command, and
   extend the parametrized tests.
