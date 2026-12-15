@@ -37,6 +37,15 @@ def run(repo: Path, command: str, branch: str = "feature") -> int:
         "git push --all origin",
         "git -C . push origin main",
         "git status && git push origin main",
+        'git push origin "main"',
+        "git push origin 'main'",
+        "git push origin 'HEAD:main'",
+        'git push origin "feature:refs/heads/main"',
+        'git push origin "+main"',
+        "git push --repo origin main",
+        "git push --repo=origin main",
+        "git push --repo origin HEAD:main",
+        "git push origin -- main",
     ],
 )
 def test_pushes_to_main_are_blocked_from_any_branch(repo: Path, command: str) -> None:
@@ -45,7 +54,14 @@ def test_pushes_to_main_are_blocked_from_any_branch(repo: Path, command: str) ->
 
 @pytest.mark.parametrize(
     "command",
-    ["git push", "git push origin", "git push origin HEAD", "git push origin +HEAD", "git push origin @"],
+    [
+        "git push",
+        "git push origin",
+        "git push origin HEAD",
+        "git push origin +HEAD",
+        "git push origin @",
+        "git push --repo=origin",
+    ],
 )
 def test_pushes_of_the_current_branch_are_blocked_on_main(repo: Path, command: str) -> None:
     assert run(repo, command, branch="main") == 2
@@ -63,6 +79,16 @@ def test_pushes_of_the_current_branch_are_blocked_on_main(repo: Path, command: s
         "git log main..feature",
         "echo git push origin main-backup",
         "DOJO_ALLOW_PROTECTED_PUSH=1 git push origin main",
+        "git push origin maintenance",
+        "git push origin feat/main-menu",
+        'git push origin "feat/main-menu"',
+        "git push origin 'HEAD:maintenance'",
+        "git push origin feature:refs/heads/main-backup",
+        "git push origin +main-old",
+        "git push origin main:feat/main-menu",
+        "git push --repo=origin feature",
+        "git push --repo origin maintenance",
+        "git push origin -- feature",
     ],
 )
 def test_other_commands_are_allowed(repo: Path, command: str) -> None:

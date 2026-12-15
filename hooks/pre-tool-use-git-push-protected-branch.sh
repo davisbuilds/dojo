@@ -30,6 +30,8 @@ resolve_protected_branches() {
 extract_push_args() {
   local segment="$1"
   local -a tokens
+  segment=${segment//\"/}
+  segment=${segment//\'/}
   read -ra tokens <<< "$segment"
   local n=${#tokens[@]}
   local i=0
@@ -75,12 +77,15 @@ while IFS= read -r segment; do
 
   positionals=""
   pushes_all=0
+  repo_option=0
   skip_next=0
   for tok in $push_args; do
     if [[ "$skip_next" == "1" ]]; then skip_next=0; continue; fi
     case "$tok" in
       --all|--mirror) pushes_all=1 ;;
-      -o|--push-option|--repo|--receive-pack|--exec) skip_next=1 ;;
+      --repo) repo_option=1; skip_next=1 ;;
+      --repo=*) repo_option=1 ;;
+      -o|--push-option|--receive-pack|--exec) skip_next=1 ;;
       -*) ;;
       *) positionals="$positionals $tok" ;;
     esac
@@ -97,7 +102,7 @@ while IFS= read -r segment; do
     idx=0
     for p in $positionals; do
       idx=$((idx + 1))
-      [[ "$idx" -eq 1 ]] && continue
+      [[ "$idx" -eq 1 && "$repo_option" == "0" ]] && continue
       p="${p#+}"
       dst="${p##*:}"
       dst="${dst#refs/heads/}"

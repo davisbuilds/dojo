@@ -860,7 +860,7 @@ passing packaging checks does not demonstrate useful task outcomes.
 
 Hooks enforce packaging and repository consistency at edit-time and session-stop:
 
-- Pre-tool-use hook blocks pushes to protected branches unless the command includes `DOJO_ALLOW_PROTECTED_PUSH=1`.
+- Pre-tool-use hook blocks pushes to protected branches unless the command includes `DOJO_ALLOW_PROTECTED_PUSH=1`. It strips quotes before reading refs, so it catches quoted refs, `src:dst` and `+` refspecs, `refs/heads/` names and `--repo`. It also blocks a read-only command that quotes push text, such as `rg 'git push origin main'`; use the override for those. It guards against honest mistakes, not a determined bypass.
 - Pre-tool-use hook validates SKILL.md on every write.
 - Stop hooks verify git state, skill structure, and required skill version bumps; uncommitted changes and untracked files block, but unpushed commits never do (push timing is the operator's call).
 
