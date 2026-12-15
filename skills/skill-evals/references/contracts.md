@@ -129,6 +129,8 @@ python3 skills/skill-evals/scripts/check_skill_versions.py --base origin/main
 ### Behavior
 
 - Collects release-relevant changes under `skills/<name>/`.
+- Compares against the merge base of `--base` and `HEAD`: committed changes since that fork point, plus staged, unstaged, and (unless `--no-untracked`) untracked files. A checkout that is only behind its base has no changes to compare. Without a merge base, such as in a shallow clone, the check fails and says so.
+- Compares each changed skill's version with its version at the merge base.
 - Ignores generated Codex sidecars, changelog-only edits, bytecode, and cache files.
 - Allows the first migration from an unversioned base skill.
 - Requires later changed skills to increase their SemVer release and include a `CHANGELOG.md` entry with a `## <version> - YYYY-MM-DD` heading and at least one nonempty bullet.
