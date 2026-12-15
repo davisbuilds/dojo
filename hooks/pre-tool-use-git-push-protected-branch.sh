@@ -29,11 +29,14 @@ resolve_protected_branches() {
 
 expansion_placeholder=__DOJO_SHELL_EXPANSION__
 token_separator=$'\037'
+unbalanced_marker=$'\036'
 
 # WHY: shell words are lexed with quoting intact so quoted text stays data
 # (`rg 'git push origin main'`) while quoted refs still resolve to branch names.
+# When a quote, substitution or heredoc never closes, the lexer may have
+# swallowed a real command, so the quote-stripped scan runs as well.
 split_commands() {
-  printf '%s' "$1" | awk -v us="$token_separator" -v sq="'" -v placeholder="$expansion_placeholder" '
+  printf '%s' "$1" | awk -v us="$token_separator" -v sq="'" -v placeholder="$expansion_placeholder" -v unbalanced_marker="$unbalanced_marker" '
     function flush_token() {
       if (have) {
         gsub(/\n/, " ", tok)
@@ -58,14 +61,117 @@ split_commands() {
       if (norm == "git branch --show-current" || norm == "git rev-parse --abbrev-ref HEAD" || norm == "git symbolic-ref --short HEAD") return "HEAD"
       return placeholder
     }
-    function lex(s,   n, i, c, d, q, iq, depth, j) {
+    function close_paren(s, start, n,   j, d, iq, depth, prev) {
+      depth = 1
+      iq = ""
+      prev = "("
+      for (j = start; j <= n; j++) {
+        d = substr(s, j, 1)
+        if (iq == sq) {
+          if (d == sq) iq = ""
+        } else if (d == "\\") {
+          j++
+        } else if (iq == "ansi") {
+          if (d == sq) iq = ""
+        } else if (iq == "" && d == "$" && substr(s, j + 1, 1) == sq) {
+          iq = "ansi"
+          j++
+        } else if (iq == "\"") {
+          if (d == "\"") iq = ""
+        } else if (d == sq || d == "\"") {
+          iq = d
+        } else if (d == "#" && index(" \t\n(;|&", prev)) {
+          while (j < n && substr(s, j + 1, 1) != "\n") j++
+        } else if (d == "(") {
+          depth++
+        } else if (d == ")") {
+          depth--
+          if (depth == 0) return j
+        }
+        prev = d
+      }
+      unbalanced = 1
+      return n + 1
+    }
+    function close_backtick(s, i, n,   j) {
+      j = index(substr(s, i + 1), "`")
+      if (j == 0) {
+        unbalanced = 1
+        return n + 1
+      }
+      return i + j
+    }
+    function scan_substitutions(s,   n, i, c, j) {
+      n = length(s)
+      for (i = 1; i <= n; i++) {
+        c = substr(s, i, 1)
+        if (c == "\\") {
+          i++
+        } else if (c == "$" && substr(s, i + 1, 1) == "(") {
+          j = close_paren(s, i + 2, n)
+          substitution(substr(s, i + 2, j - i - 2))
+          i = j
+        } else if (c == "`") {
+          j = close_backtick(s, i, n)
+          substitution(substr(s, i + 1, j - i - 1))
+          i = j
+        }
+      }
+    }
+    function read_heredocs(s, i, n,   k, j, line, cmp, body, found) {
+      for (k = heredocs_done + 1; k <= heredocs; k++) {
+        body = ""
+        found = 0
+        while (i < n) {
+          j = index(substr(s, i + 1), "\n")
+          if (j == 0) {
+            line = substr(s, i + 1)
+            i = n
+          } else {
+            line = substr(s, i + 1, j - 1)
+            i += j
+          }
+          cmp = line
+          if (heredoc_strip[k]) sub(/^\t+/, "", cmp)
+          if (cmp == heredoc_delim[k]) {
+            found = 1
+            break
+          }
+          body = body line "\n"
+        }
+        if (!found) unbalanced = 1
+        if (!heredoc_quoted[k]) scan_substitutions(body)
+      }
+      heredocs_done = heredocs
+      return i
+    }
+    function lex(s,   n, i, c, d, q, j, delim, quoted) {
       n = length(s)
       q = ""
+      heredocs = 0
+      heredocs_done = 0
       for (i = 1; i <= n; i++) {
         c = substr(s, i, 1)
         if (q == sq) {
           if (c == sq) q = ""
           else tok = tok c
+          continue
+        }
+        if (q == "ansi") {
+          if (c == sq) {
+            q = ""
+          } else if (c == "\\") {
+            i++
+            tok = tok substr(s, i, 1)
+          } else {
+            tok = tok c
+          }
+          continue
+        }
+        if (q == "" && c == "$" && substr(s, i + 1, 1) == sq) {
+          q = "ansi"
+          have = 1
+          i++
           continue
         }
         if (c == "\\") {
@@ -78,35 +184,17 @@ split_commands() {
           continue
         }
         if (c == "$" && substr(s, i + 1, 1) == "(") {
-          depth = 1
-          iq = ""
-          for (j = i + 2; j <= n && depth > 0; j++) {
-            d = substr(s, j, 1)
-            if (iq == sq) {
-              if (d == sq) iq = ""
-            } else if (d == "\\") {
-              j++
-            } else if (iq == "\"") {
-              if (d == "\"") iq = ""
-            } else if (d == sq || d == "\"") {
-              iq = d
-            } else if (d == "(") {
-              depth++
-            } else if (d == ")") {
-              depth--
-            }
-          }
-          tok = tok substitution(substr(s, i + 2, j - i - 3))
+          j = close_paren(s, i + 2, n)
+          tok = tok substitution(substr(s, i + 2, j - i - 2))
           have = 1
-          i = j - 1
+          i = j
           continue
         }
         if (c == "`") {
-          j = index(substr(s, i + 1), "`")
-          if (j == 0) j = n - i + 1
-          tok = tok substitution(substr(s, i + 1, j - 1))
+          j = close_backtick(s, i, n)
+          tok = tok substitution(substr(s, i + 1, j - i - 1))
           have = 1
-          i += j
+          i = j
           continue
         }
         if (q == "\"") {
@@ -119,11 +207,40 @@ split_commands() {
           have = 1
           continue
         }
+        if (c == "<" && substr(s, i + 1, 1) == "<" && substr(s, i + 2, 1) != "<" && (i == 1 || substr(s, i - 1, 1) != "<")) {
+          flush_token()
+          i += 2
+          heredocs++
+          heredoc_strip[heredocs] = 0
+          if (substr(s, i, 1) == "-") {
+            heredoc_strip[heredocs] = 1
+            i++
+          }
+          while (i <= n && index(" \t", substr(s, i, 1))) i++
+          delim = ""
+          quoted = 0
+          while (i <= n) {
+            d = substr(s, i, 1)
+            if (index(" \t\n;|&()<>", d)) break
+            if (d == sq || d == "\"" || d == "\\") quoted = 1
+            else delim = delim d
+            i++
+          }
+          heredoc_delim[heredocs] = delim
+          heredoc_quoted[heredocs] = quoted
+          i--
+          continue
+        }
         if (c == " " || c == "\t") {
           flush_token()
           continue
         }
-        if (index(";|&()\n", c)) {
+        if (c == "\n") {
+          end_segment()
+          if (heredocs > heredocs_done) i = read_heredocs(s, i, n)
+          continue
+        }
+        if (index(";|&()", c)) {
           end_segment()
           continue
         }
@@ -134,15 +251,30 @@ split_commands() {
         tok = tok c
         have = 1
       }
+      if (q != "" || heredocs > heredocs_done) unbalanced = 1
       end_segment()
     }
     { text = text (NR > 1 ? "\n" : "") $0 }
     END {
       lex(text)
       for (k = 1; k <= qtail; k++) lex(queue[k])
+      if (unbalanced) print unbalanced_marker
     }
   '
 }
+
+check_stripped_text() {
+  local text="$1" segment
+  local -a tokens
+  text=${text//\"/}
+  text=${text//\'/}
+  text=${text//\\/}
+  while IFS= read -r segment; do
+    read -ra tokens <<< "$segment"
+    (( ${#tokens[@]} )) && check_push "${tokens[@]}"
+  done <<< "$(printf '%s' "$text" | tr ';|&()`' '\n\n\n\n\n\n')"
+}
+
 
 block() {
   echo "$1" >&2
@@ -259,6 +391,10 @@ check_command() {
   lines=$(split_commands "$text")
   while IFS= read -r line; do
     [[ -n "$line" ]] || continue
+    if [[ "$line" == "$unbalanced_marker" ]]; then
+      check_stripped_text "$text"
+      continue
+    fi
     IFS="$token_separator" read -ra tokens <<< "$line"
     check_wrapped_scripts "$depth" "${tokens[@]}"
     check_push "${tokens[@]}"

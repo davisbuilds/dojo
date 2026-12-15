@@ -68,6 +68,14 @@ def run(repo: Path, command: str, branch: str = "feature") -> int:
         "sudo bash -c 'git push origin main'",
         "env FOO=1 bash -c 'git push origin main'",
         'FOO=1 eval "git push origin main"',
+        "cat <<'EOF'\ndon't\nEOF\ngit push origin main",
+        "cat <<EOF\ndon't\nEOF\ngit push origin main; echo 'x'",
+        "cat <<-EOF\n\tdon't\n\tEOF\ngit push origin main",
+        "cat <<EOF\n$(git push origin main)\nEOF",
+        'echo "$( # )\ngit push origin main\n)"',
+        "echo 'unterminated; git push origin main",
+        "git push origin $'main'",
+        "echo $'it\\'s'; git push origin main; echo $'don\\'t'",
     ],
 )
 def test_pushes_to_main_are_blocked_from_any_branch(repo: Path, command: str) -> None:
@@ -124,6 +132,10 @@ def test_pushes_of_the_current_branch_are_blocked_on_main(repo: Path, command: s
         "git push origin feature # not main",
         "printf '%s\\n' bash -c 'git push origin main'",
         "echo eval 'git push origin main'",
+        "cat <<'EOF'\n$(git push origin main)\nEOF",
+        "git commit -F - <<'EOF'\nfix: don't push\n\ngit push origin main\nEOF",
+        "cat <<< 'git push origin main'",
+        "echo $'it\\'s git push origin main'",
     ],
 )
 def test_other_commands_are_allowed(repo: Path, command: str) -> None:
