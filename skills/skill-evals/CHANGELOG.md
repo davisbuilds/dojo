@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.1.0 - 2026-12-15
+
+- Compare release versions only for skills changed since the merge base, so a checkout that is only behind its base passes; fail explicitly when no merge base exists or a git query fails.
+
 ## 3.0.0 - 2026-11-25
 
 - Require a dated version heading and a nonempty bullet when validating a skill release entry.

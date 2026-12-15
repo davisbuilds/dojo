@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check per-skill SemVer bumps against a git base."""
+"""Check per-skill SemVer bumps for skills changed since the merge base with a git base."""
 
 from __future__ import annotations
 
@@ -133,10 +133,15 @@ def run_git(repo_root: Path, args: list[str], check: bool = False) -> subprocess
     )
 
 
+class GitError(RuntimeError):
+    pass
+
+
 def git_lines(repo_root: Path, args: list[str]) -> set[str]:
     result = run_git(repo_root, args)
     if result.returncode != 0:
-        return set()
+        detail = result.stderr.strip() or f"exit {result.returncode}"
+        raise GitError(f"git {' '.join(args)} failed: {detail}")
     return {line.strip() for line in result.stdout.splitlines() if line.strip()}
 
 
@@ -144,11 +149,15 @@ def base_ref_exists(repo_root: Path, base: str) -> bool:
     return run_git(repo_root, ["rev-parse", "--verify", f"{base}^{{commit}}"]).returncode == 0
 
 
-def changed_files(repo_root: Path, base: str, include_untracked: bool) -> set[str]:
+def merge_base(repo_root: Path, base: str) -> str | None:
+    result = run_git(repo_root, ["merge-base", base, "HEAD"])
+    commit = result.stdout.strip()
+    return commit if result.returncode == 0 and commit else None
+
+
+def changed_files(repo_root: Path, fork_point: str, include_untracked: bool) -> set[str]:
     files: set[str] = set()
-    files |= git_lines(repo_root, ["diff", "--name-only", f"{base}...HEAD"])
-    if not files:
-        files |= git_lines(repo_root, ["diff", "--name-only", f"{base}..HEAD"])
+    files |= git_lines(repo_root, ["diff", "--name-only", fork_point, "HEAD"])
     files |= git_lines(repo_root, ["diff", "--name-only"])
     files |= git_lines(repo_root, ["diff", "--cached", "--name-only"])
     if include_untracked:
@@ -241,7 +250,13 @@ def check_versions(repo_root: Path, skills_root: Path, base: str, include_untrac
     if not base_ref_exists(repo_root, base):
         return [f"git base ref is not resolvable: {base}"]
 
-    changed = changed_skill_map(changed_files(repo_root, base, include_untracked))
+    fork_point = merge_base(repo_root, base)
+    if fork_point is None:
+        return [f"no merge base between {base} and HEAD; fetch full history or pass a related --base"]
+    try:
+        changed = changed_skill_map(changed_files(repo_root, fork_point, include_untracked))
+    except GitError as error:
+        return [str(error)]
 
     for skill_name, paths in sorted(changed.items()):
         if selected_skills is not None and skill_name not in selected_skills:
@@ -261,7 +276,7 @@ def check_versions(repo_root: Path, skills_root: Path, base: str, include_untrac
             errors.append(f"{skill_name}: current version is not valid SemVer: {current_raw}")
             continue
 
-        base_raw = base_skill_version(repo_root, base, skill_name)
+        base_raw = base_skill_version(repo_root, fork_point, skill_name)
         if base_raw is None:
             continue
         try:

@@ -198,3 +198,87 @@ def test_invalid_base_ref_fails_explicitly(tmp_path: Path) -> None:
     assert module.check_versions(repo, skills_root, "missing/base", include_untracked=True) == [
         "git base ref is not resolvable: missing/base"
     ]
+
+
+def write_changelog(repo: Path, name: str, version: str) -> None:
+    (repo / "skills" / name / "CHANGELOG.md").write_text(
+        f"# Changelog\n\n## {version} - 2026-12-15\n\n- Changed behavior.\n",
+        encoding="utf-8",
+    )
+
+
+def repo_with_upstream_bump(tmp_path: Path) -> Path:
+    repo = init_repo(tmp_path)
+    write_skill(repo, "alpha", "1.0.0")
+    write_skill(repo, "beta", "1.0.0")
+    git(repo, "add", ".")
+    git(repo, "commit", "-m", "baseline")
+    git(repo, "branch", "-M", "main")
+    git(repo, "checkout", "-q", "-b", "work")
+    git(repo, "checkout", "-q", "main")
+    write_skill(repo, "alpha", "2.0.0", body="Upstream change.")
+    write_changelog(repo, "alpha", "2.0.0")
+    git(repo, "add", ".")
+    git(repo, "commit", "-m", "upstream bump")
+    git(repo, "checkout", "-q", "work")
+    return repo
+
+
+def test_checkout_only_behind_its_base_has_nothing_to_compare(tmp_path: Path) -> None:
+    module = load_module()
+    repo = repo_with_upstream_bump(tmp_path)
+
+    assert module.check_versions(repo, repo / "skills", "main", include_untracked=True) == []
+
+
+def test_branch_changes_are_compared_against_the_merge_base(tmp_path: Path) -> None:
+    module = load_module()
+    repo = repo_with_upstream_bump(tmp_path)
+    write_skill(repo, "beta", "1.0.1", body="Branch change.")
+    write_changelog(repo, "beta", "1.0.1")
+    write_skill(repo, "alpha", "1.0.1", body="Branch change.")
+    write_changelog(repo, "alpha", "1.0.1")
+    git(repo, "add", ".")
+    git(repo, "commit", "-m", "branch bumps")
+
+    assert module.check_versions(repo, repo / "skills", "main", include_untracked=True) == []
+
+
+@pytest.mark.parametrize("commit", [True, False], ids=["committed", "uncommitted"])
+def test_version_regression_on_a_changed_skill_still_fails_while_behind(tmp_path: Path, commit: bool) -> None:
+    module = load_module()
+    repo = repo_with_upstream_bump(tmp_path)
+    write_skill(repo, "beta", "0.9.0", body="Branch change.")
+    write_changelog(repo, "beta", "0.9.0")
+    if commit:
+        git(repo, "add", ".")
+        git(repo, "commit", "-m", "branch regression")
+
+    errors = module.check_versions(repo, repo / "skills", "main", include_untracked=True)
+
+    assert len(errors) == 1
+    assert errors[0].startswith("beta: release-relevant files changed but version did not increase (1.0.0 -> 0.9.0)")
+
+
+def test_unchanged_version_on_a_changed_skill_still_fails_while_behind(tmp_path: Path) -> None:
+    module = load_module()
+    repo = repo_with_upstream_bump(tmp_path)
+    write_skill(repo, "beta", "1.0.0", body="Branch change.")
+    git(repo, "add", ".")
+    git(repo, "commit", "-m", "branch change without bump")
+
+    errors = module.check_versions(repo, repo / "skills", "main", include_untracked=True)
+
+    assert len(errors) == 1
+    assert errors[0].startswith("beta: release-relevant files changed but version did not increase (1.0.0 -> 1.0.0)")
+
+
+def test_missing_merge_base_fails_explicitly(tmp_path: Path) -> None:
+    module = load_module()
+    repo = repo_with_upstream_bump(tmp_path)
+    git(repo, "checkout", "-q", "--orphan", "unrelated")
+    git(repo, "commit", "-q", "-m", "unrelated history")
+
+    errors = module.check_versions(repo, repo / "skills", "main", include_untracked=True)
+
+    assert errors == ["no merge base between main and HEAD; fetch full history or pass a related --base"]
