@@ -58,7 +58,7 @@ split_commands() {
       if (norm == "git branch --show-current" || norm == "git rev-parse --abbrev-ref HEAD" || norm == "git symbolic-ref --short HEAD") return "HEAD"
       return placeholder
     }
-    function lex(s,   n, i, c, d, q, depth, j) {
+    function lex(s,   n, i, c, d, q, iq, depth, j) {
       n = length(s)
       q = ""
       for (i = 1; i <= n; i++) {
@@ -79,10 +79,22 @@ split_commands() {
         }
         if (c == "$" && substr(s, i + 1, 1) == "(") {
           depth = 1
+          iq = ""
           for (j = i + 2; j <= n && depth > 0; j++) {
             d = substr(s, j, 1)
-            if (d == "(") depth++
-            else if (d == ")") depth--
+            if (iq == sq) {
+              if (d == sq) iq = ""
+            } else if (d == "\\") {
+              j++
+            } else if (iq == "\"") {
+              if (d == "\"") iq = ""
+            } else if (d == sq || d == "\"") {
+              iq = d
+            } else if (d == "(") {
+              depth++
+            } else if (d == ")") {
+              depth--
+            }
           }
           tok = tok substitution(substr(s, i + 2, j - i - 3))
           have = 1
@@ -215,25 +227,29 @@ check_wrapped_scripts() {
   local depth=$1
   shift
   local -a tokens=("$@")
-  local n=${#tokens[@]} i j
-  for (( i = 0; i < n; i++ )); do
+  local n=${#tokens[@]} i=0 j
+  while (( i < n )); do
     case "${tokens[$i]}" in
-      eval)
-        check_command "${tokens[*]:$((i + 1))}" "$((depth + 1))"
-        return
-        ;;
-      bash|sh|zsh|dash|ksh|*/bash|*/sh|*/zsh|*/dash|*/ksh)
-        for (( j = i + 1; j < n - 1; j++ )); do
-          case "${tokens[$j]}" in
-            --*) ;;
-            -*c*) check_command "${tokens[$((j + 1))]}" "$((depth + 1))"; return ;;
-            -*) ;;
-            *) break ;;
-          esac
-        done
-        ;;
+      command|exec|sudo|env|nohup|time|nice|-*|[A-Za-z_]*=*) i=$((i + 1)) ;;
+      *) break ;;
     esac
   done
+  (( i < n )) || return 0
+  case "${tokens[$i]}" in
+    eval)
+      check_command "${tokens[*]:$((i + 1))}" "$((depth + 1))"
+      ;;
+    bash|sh|zsh|dash|ksh|*/bash|*/sh|*/zsh|*/dash|*/ksh)
+      for (( j = i + 1; j < n - 1; j++ )); do
+        case "${tokens[$j]}" in
+          --*) ;;
+          -*c*) check_command "${tokens[$((j + 1))]}" "$((depth + 1))"; return ;;
+          -*) ;;
+          *) return ;;
+        esac
+      done
+      ;;
+  esac
 }
 
 check_command() {
