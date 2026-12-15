@@ -205,12 +205,10 @@ Fix simple, quick, or blocking issues inline when within the active task's scope
   and the no-refspec case from the hook's own working directory, so
   `git -C <other-repo> push` or `cd <other-repo> && git push` is checked against
   the wrong current branch. It accepts `DOJO_ALLOW_PROTECTED_PUSH=1` anywhere in
-  the command string, including inside an `echo`. A quoted option value with a
-  space before `push` (`git -c "user.name=A B" push origin main`) ends option
-  parsing early, so the push is not recognized.
+  the command string, including inside an `echo`.
 - **Why or evidence**: probed against the hook on 2026-12-15. The maintainer
   approved fixing quoted refs, `src:dst` and force refspecs, and `--repo` that
-  day (shipped with tests); these three gaps were outside that decision.
+  day (shipped with tests); these two gaps were outside that decision.
 - **Next**: resolve the current branch with `git -C <dir>` when `-C` is given,
   match the override only as a leading assignment on the push command, and
-  tokenize quoted words as single tokens; extend the parametrized tests.
+  extend the parametrized tests.
