@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.3.2](https://github.com/davisbuilds/dojo/compare/dojo-cli-v0.3.1...dojo-cli-v0.3.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* **hooks:** block quoted and indirect pushes to protected branches ([ae72e62](https://github.com/davisbuilds/dojo/commit/ae72e6205fb746bba9393f08c8303fb642ec8d6c))
+* **hooks:** block quoted refs and --repo pushes to protected branches ([#175](https://github.com/davisbuilds/dojo/issues/175)) ([23184df](https://github.com/davisbuilds/dojo/commit/23184dfc20d01e0cefe9793165d77f072fe09430))
+* **hooks:** honor quoting inside substitutions and wrapper positions ([dbe0fba](https://github.com/davisbuilds/dojo/commit/dbe0fba11f1a1a60acbf7043aa0b6b4bace8d28f))
+* **hooks:** lex shell quoting in the push guard ([c665161](https://github.com/davisbuilds/dojo/commit/c6651613f75d58836c68daa04d024d7eaae73e93))
+* **hooks:** skip heredoc bodies and comments in the push guard lexer ([018a797](https://github.com/davisbuilds/dojo/commit/018a79756c63c26f68257c0c0e68bd30c0a4e087))
+* **profiles:** preserve interactive evidence and baseline freshness ([6d7c22e](https://github.com/davisbuilds/dojo/commit/6d7c22ed39dd04572c3a4fe243e4137fbd363c09))
+* **profiles:** preserve interactive evidence and baseline freshness ([#170](https://github.com/davisbuilds/dojo/issues/170)) ([506b420](https://github.com/davisbuilds/dojo/commit/506b420167bb20962a92afd5a125f3e8837ef78d))
+* **profiles:** recognize an empty Codex selected catalog ([5bc345f](https://github.com/davisbuilds/dojo/commit/5bc345f27452cd972f1ac650c394a9b88ec293d3))
+* **profiles:** recognize an empty Codex selected catalog ([#167](https://github.com/davisbuilds/dojo/issues/167)) ([26a6176](https://github.com/davisbuilds/dojo/commit/26a6176bbc7539e7ea2cc3383df5adde68207d53))
+* **skill-evals:** compare skill versions from the merge base ([04dee2c](https://github.com/davisbuilds/dojo/commit/04dee2c6877fded684bd090f9a91ec95e80e8ccb))
+* **skill-evals:** compare skill versions from the merge base ([#174](https://github.com/davisbuilds/dojo/issues/174)) ([4894944](https://github.com/davisbuilds/dojo/commit/4894944b1c2d5193fe3bf811e7f864b71b2359bf))
+* **skill-standardizer:** keep the installer exclusive to Claude globally ([68ade6f](https://github.com/davisbuilds/dojo/commit/68ade6fb828a0aac8d8123a7c88372655e1680f9))
+* **skill-standardizer:** keep the installer exclusive to Claude globally ([#172](https://github.com/davisbuilds/dojo/issues/172)) ([6d2f990](https://github.com/davisbuilds/dojo/commit/6d2f9908fdcf077e4e037c8633943db216d38a93))
+
 ## [0.3.1](https://github.com/davisbuilds/dojo/compare/dojo-cli-v0.3.0...dojo-cli-v0.3.1) (2026-12-03)
 
 
