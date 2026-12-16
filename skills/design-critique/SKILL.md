@@ -2,7 +2,7 @@
 name: design-critique
 description: Review an interface's visual hierarchy, usability, interaction states, and product fit. Use when asked to critique a UI, assess polish or accessibility concerns, identify generic design choices, or recommend what to improve. Return grounded findings and concrete alternatives; use frontend-design to implement changes.
 skill-type: workflow
-version: 2.0.1
+version: 2.1.0
 ---
 
 # Design Critique
@@ -40,6 +40,14 @@ Choose depth from the task and evidence, rather than walking a fixed catalog:
   they matter? Does realistic or long content expose layout failures?
 - Can the relevant flow work at its intended viewport sizes and with keyboard
   input? Are focus, names, semantics, contrast, and motion appropriate?
+- Can each control be hit with the pointer people use? Measure the clickable
+  box, not the drawn glyph: about 44 CSS px for touch and 24 px for a mouse are
+  common starting points, and a page wider than the phone viewport shrinks
+  every target.
+- Does input accept what people plausibly type (case, accents, punctuation,
+  formatted numbers, mistyped addresses) and say what it could not read, rather
+  than failing silently or substituting a different value? Does an action or a
+  slow response give feedback within about 400 ms?
 - Does the visual language fit the product and remain coherent with its other
   screens? Is decoration helping the experience or competing with it?
 
@@ -70,5 +78,6 @@ required. A review can conclude that no meaningful change is warranted.
 
 Critique alone does not authorize edits. If the user also requested fixes, apply
 them within that scope and check the result. Consult `frontend-design` for the
-implementation question or `design-md` for token-format work when useful; neither
+implementation question (its interaction-patterns reference pairs these target,
+input, and feedback findings with remedies and rendered checks) or `design-md` for token-format work when useful; neither
 is a mandatory next step.
