@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.0 - 2026-12-16
+
+- Ask tests that emulate a condition (touch pointer, reduced motion, slow
+  network, locale or clock) to show it took effect before trusting a pass.
+
 ## 2.1.1 - 2026-11-04
 
 - Point verification-environment and tooling work to `verification-tooling`;
