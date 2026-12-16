@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0 - 2026-12-16
+
+- Ask whether controls can be hit with the pointer in use and whether input
+  accepts what people plausibly type and reports what it could not read.
+- Point to frontend-design's interaction-patterns reference for remedies and checks.
+
 ## 2.0.1 - 2026-10-25
 
 - Move taxonomy credits from task guidance and discovery metadata to the repository README.
