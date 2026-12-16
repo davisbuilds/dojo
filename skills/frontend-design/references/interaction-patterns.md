@@ -37,8 +37,12 @@ density.
 To check, emulate a touch device and first confirm `matchMedia('(pointer: coarse)')`
 is true; otherwise the run measures a mouse layout. After entrance animations
 settle, call `document.elementFromPoint` at points just inside a 44 px square
-around each control's center and require the control or its descendant at every
-point. Covered and undersized controls both fail. Pair it with a check that the
+around each control's center and require, at every point, the control, its
+descendant, or an element that activates it: a native checkbox or radio is also
+hit through its associated `<label>` (in `input.labels`), which is not its
+descendant even when it wraps the input. Where the mapping is unclear, tap the
+point and assert the intended control's state changed. Covered and undersized
+controls both fail. Pair it with a check that the
 fine-pointer layout keeps its intended size when that matters.
 
 ## Accept what people actually type
