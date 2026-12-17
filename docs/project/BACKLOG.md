@@ -22,6 +22,11 @@ Fix simple, quick, or blocking issues inline when within the active task's scope
   reference. Roadmap records selected direction; Git and PRs hold routine shipped
   history. Revisit the broader list during prioritization or when stale entries
   impede work.
+- **Queue marker:** a line `Queue: ready (verified <short-sha>, YYYY-MM-DD)` in an
+  entry means the maintainer approved it for unattended agent work after its
+  premise was verified at that commit. Only the maintainer's triage adds it;
+  agents never add it on their own. Remove it when the premise changes or the
+  entry needs a decision.
 
 ## Open
 
@@ -213,3 +218,36 @@ Fix simple, quick, or blocking issues inline when within the active task's scope
 - **Next**: resolve the current branch with `git -C <dir>` when `-C` is given,
   match the override only as a leading assignment on the push command, and
   extend the parametrized tests.
+
+### Fragment composer should reject unbalanced INCLUDE markers
+
+- **What**: `scripts/gen_skill_docs.py` matches a directive through the next
+  closing marker of the same name, so a second directive above an expanded block
+  deletes the text between them, and a block missing its closing marker keeps a
+  stale duplicate that `--check` accepts.
+- **Why or evidence**: reproduced 2026-12-16 at 0042eff in a scratch skills root:
+  a `## Important section` between a new `<!-- INCLUDE: f -->` and an expanded
+  `f` block vanished while the run printed "Regenerated 1 skill(s)". The
+  PostToolUse hook runs the composer after every SKILL.md edit.
+- **Next**: parse blocks explicitly and fail on nested or unclosed generated
+  blocks, with a test for each. The composed skills must stay byte-identical, and
+  hooks and skills are out of scope.
+
+Queue: ready (verified 0042eff, 2026-12-16)
+
+### Drift-check baseline store fails open on unreadable content
+
+- **What**: `scripts/profiles/drift_check.py` `load_store` treats an unparseable
+  store as empty, and `--update` then rewrites it with only the current
+  directory. A record with an unknown field raises `TypeError` and exits 1, the
+  same code as "cannot evaluate", which the SessionStart hook
+  (`hooks/session-start-harness-drift.sh`) shows silently because it discards
+  stderr.
+- **Why or evidence**: reproduced 2026-12-16 at 0042eff: a truncated store loads
+  as `{}`; an extra `future_field` raises
+  `Baseline.__init__() got an unexpected keyword argument`. The store is shared
+  by every checkout and worktree, and `_write` is not atomic.
+- **Next**: distinguish an absent store from an unreadable one, refuse `--update`
+  over an unreadable store, ignore unknown fields, and write atomically, keeping
+  exit codes 0-4 and `hooks/` unchanged. A new exit code for crashes would need a
+  hook change and a maintainer decision.
