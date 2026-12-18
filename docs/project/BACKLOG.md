@@ -219,22 +219,6 @@ Fix simple, quick, or blocking issues inline when within the active task's scope
   match the override only as a leading assignment on the push command, and
   extend the parametrized tests.
 
-### Fragment composer should reject unbalanced INCLUDE markers
-
-- **What**: `scripts/gen_skill_docs.py` matches a directive through the next
-  closing marker of the same name, so a second directive above an expanded block
-  deletes the text between them, and a block missing its closing marker keeps a
-  stale duplicate that `--check` accepts.
-- **Why or evidence**: reproduced 2026-12-16 at 0042eff in a scratch skills root:
-  a `## Important section` between a new `<!-- INCLUDE: f -->` and an expanded
-  `f` block vanished while the run printed "Regenerated 1 skill(s)". The
-  PostToolUse hook runs the composer after every SKILL.md edit.
-- **Next**: parse blocks explicitly and fail on nested or unclosed generated
-  blocks, with a test for each. The composed skills must stay byte-identical, and
-  hooks and skills are out of scope.
-
-Queue: ready (verified 0042eff, 2026-12-16)
-
 ### Drift-check baseline store fails open on unreadable content
 
 - **What**: `scripts/profiles/drift_check.py` `load_store` treats an unparseable

@@ -119,3 +119,89 @@ def test_missing_fragment_errors(setup, monkeypatch):
 
     monkeypatch.setattr("sys.argv", ["gen", "--skills-root", str(skills_root)])
     assert module.main() == 1
+
+
+FOOTER_BLOCK = (
+    "<!-- INCLUDE: footer -->\n"
+    "<!-- AUTO-GENERATED from skills/_fragments/footer.md — do not edit -->\n"
+    "Shared footer line.\n"
+    "<!-- /INCLUDE: footer -->\n"
+)
+
+
+def run_main(module, monkeypatch, skills_root: Path, *extra: str) -> int:
+    monkeypatch.setattr("sys.argv", ["gen", "--skills-root", str(skills_root), *extra])
+    return module.main()
+
+
+def test_bare_directive_above_expanded_block_preserves_text(setup):
+    module = load_module()
+    skills_root, fragments, make_skill = setup
+    md = make_skill(
+        "opted",
+        "<!-- INCLUDE: footer -->\n\n## Important section\n\nKeep me.\n\n" + FOOTER_BLOCK,
+    )
+
+    once = module.expand(md.read_text(), skills_root, skills_root.parent)
+    twice = module.expand(once, skills_root, skills_root.parent)
+
+    assert "## Important section\n\nKeep me.\n" in once
+    assert once.count("<!-- /INCLUDE: footer -->") == 2
+    assert twice == once
+
+
+@pytest.mark.parametrize("mode", [(), ("--check",)])
+def test_unclosed_generated_block_fails(setup, monkeypatch, capsys, mode):
+    module = load_module()
+    skills_root, fragments, make_skill = setup
+    md = make_skill(
+        "opted",
+        "Intro\n\n"
+        "<!-- INCLUDE: footer -->\n"
+        "<!-- AUTO-GENERATED from skills/_fragments/footer.md — do not edit -->\n"
+        "Stale footer line.\n\nTrailing text.\n",
+    )
+    before = md.read_bytes()
+
+    assert run_main(module, monkeypatch, skills_root, *mode) == 1
+    assert md.read_bytes() == before
+    err = capsys.readouterr().err
+    assert "ERROR: opted:" in err
+    assert "<!-- INCLUDE: footer -->" in err
+    assert "line 8" in err
+
+
+def test_nested_marker_inside_generated_block_fails(setup, monkeypatch, capsys):
+    module = load_module()
+    skills_root, fragments, make_skill = setup
+    (fragments / "other.md").write_text("Other body.", encoding="utf-8")
+    md = make_skill(
+        "opted",
+        "<!-- INCLUDE: footer -->\n"
+        "<!-- AUTO-GENERATED from skills/_fragments/footer.md — do not edit -->\n"
+        "Shared footer line.\n"
+        "<!-- INCLUDE: other -->\n"
+        "<!-- /INCLUDE: footer -->\n",
+    )
+    before = md.read_bytes()
+
+    assert run_main(module, monkeypatch, skills_root) == 1
+    assert md.read_bytes() == before
+    err = capsys.readouterr().err
+    assert "ERROR: opted:" in err
+    assert "<!-- INCLUDE: other -->" in err
+    assert "line 9" in err
+
+
+def test_orphan_closing_marker_fails(setup, monkeypatch, capsys):
+    module = load_module()
+    skills_root, fragments, make_skill = setup
+    md = make_skill("opted", "<!-- /INCLUDE: footer -->\n")
+    before = md.read_bytes()
+
+    assert run_main(module, monkeypatch, skills_root) == 1
+    assert md.read_bytes() == before
+    err = capsys.readouterr().err
+    assert "ERROR: opted:" in err
+    assert "<!-- /INCLUDE: footer -->" in err
+    assert "line 6" in err
