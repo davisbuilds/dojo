@@ -19,8 +19,15 @@ matching closing marker) is replaced with:
     <fragment body>
     <!-- /INCLUDE: fragment-name -->
 
+Markers must each sit alone on a line. An opening marker followed by the
+AUTO-GENERATED header starts a generated block that ends at the first closing
+marker with the same name; any other opening marker is a bare directive, and
+only that line is replaced. Generation fails, writing nothing for that skill,
+on an unclosed generated block, on a marker nested inside a generated block,
+and on a closing marker outside any generated block.
+
 Generation is deterministic and idempotent: running it twice produces no diff.
-Skills with no INCLUDE directive are left byte-for-byte unchanged.
+Skills with no INCLUDE marker are left byte-for-byte unchanged.
 
 Usage:
     gen_skill_docs.py            # expand all opted-in skills, writing changes
@@ -34,11 +41,14 @@ from pathlib import Path
 
 FRAGMENTS_DIRNAME = "_fragments"
 
-INCLUDE_RE = re.compile(
-    r"<!-- INCLUDE: (?P<name>(?:rules/)?[a-z0-9][a-z0-9-]*) -->"
-    r"(?:.*?<!-- /INCLUDE: (?P=name) -->)?",
-    re.DOTALL,
-)
+NAME_PATTERN = r"(?:rules/)?[a-z0-9][a-z0-9-]*"
+OPEN_RE = re.compile(rf"<!-- INCLUDE: (?P<name>{NAME_PATTERN}) -->")
+CLOSE_RE = re.compile(rf"<!-- /INCLUDE: (?P<name>{NAME_PATTERN}) -->")
+GENERATED_HEADER_PREFIX = "<!-- AUTO-GENERATED from "
+
+
+class CompositionError(ValueError):
+    pass
 
 
 def resolve_source(name: str, skills_root: Path, repo_root: Path) -> tuple[Path, str]:
@@ -61,22 +71,68 @@ def load_fragment(name: str, skills_root: Path, repo_root: Path) -> tuple[str, s
     return path.read_text(encoding="utf-8").strip("\n"), label
 
 
-def expand(text: str, skills_root: Path, repo_root: Path) -> str:
-    def repl(match: re.Match) -> str:
-        name = match.group("name")
-        body, label = load_fragment(name, skills_root, repo_root)
-        return (
-            f"<!-- INCLUDE: {name} -->\n"
-            f"<!-- AUTO-GENERATED from {label} — do not edit -->\n"
-            f"{body}\n"
-            f"<!-- /INCLUDE: {name} -->"
-        )
+def compose_block(name: str, skills_root: Path, repo_root: Path) -> str:
+    body, label = load_fragment(name, skills_root, repo_root)
+    return (
+        f"<!-- INCLUDE: {name} -->\n"
+        f"<!-- AUTO-GENERATED from {label} — do not edit -->\n"
+        f"{body}\n"
+        f"<!-- /INCLUDE: {name} -->"
+    )
 
-    return INCLUDE_RE.sub(repl, text)
+
+def marker_text(line: str) -> str:
+    return line.removesuffix("\r")
+
+
+def find_block_end(lines: list[str], start: int, name: str) -> int:
+    for index in range(start + 2, len(lines)):
+        content = marker_text(lines[index])
+        closing = CLOSE_RE.fullmatch(content)
+        if closing and closing["name"] == name:
+            return index
+        if closing or OPEN_RE.fullmatch(content):
+            raise CompositionError(
+                f"nested marker {content!r} at line {index + 1} inside generated block "
+                f"'<!-- INCLUDE: {name} -->' opened at line {start + 1}"
+            )
+    raise CompositionError(
+        f"unclosed generated block '<!-- INCLUDE: {name} -->' at line {start + 1}: "
+        f"no '<!-- /INCLUDE: {name} -->' before end of file"
+    )
+
+
+def expand(text: str, skills_root: Path, repo_root: Path) -> str:
+    lines = text.split("\n")
+    out: list[str] = []
+    index = 0
+    while index < len(lines):
+        content = marker_text(lines[index])
+        opening = OPEN_RE.fullmatch(content)
+        if opening:
+            name = opening["name"]
+            end = index
+            if index + 1 < len(lines) and lines[index + 1].startswith(GENERATED_HEADER_PREFIX):
+                end = find_block_end(lines, index, name)
+            carriage_return = "\r" if lines[end].endswith("\r") else ""
+            out.append(compose_block(name, skills_root, repo_root) + carriage_return)
+            index = end + 1
+            continue
+        closing = CLOSE_RE.fullmatch(content)
+        if closing:
+            raise CompositionError(
+                f"orphan closing marker '<!-- /INCLUDE: {closing['name']} -->' at line {index + 1}"
+            )
+        out.append(lines[index])
+        index += 1
+    return "\n".join(out)
 
 
 def has_directive(text: str) -> bool:
-    return INCLUDE_RE.search(text) is not None
+    return any(
+        OPEN_RE.fullmatch(marker_text(line)) or CLOSE_RE.fullmatch(marker_text(line))
+        for line in text.split("\n")
+    )
 
 
 def iter_skill_mds(skills_root: Path):
@@ -108,7 +164,7 @@ def main() -> int:
             continue
         try:
             expanded = expand(original, skills_root, repo_root)
-        except FileNotFoundError as exc:
+        except (FileNotFoundError, CompositionError) as exc:
             print(f"ERROR: {skill_md.parent.name}: {exc}", file=sys.stderr)
             return 1
 

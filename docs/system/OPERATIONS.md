@@ -477,6 +477,8 @@ python scripts/gen_skill_docs.py          # write
 python scripts/gen_skill_docs.py --check  # verify no drift (CI)
 ```
 
+Unclosed generated blocks, markers nested inside a generated block, and closing markers outside any block fail the run, naming the skill, marker and line, and leave that skill's file unwritten.
+
 ### Recover an earlier version of a skill
 
 **Use git.** Every canonical version of every skill is in this repository's
