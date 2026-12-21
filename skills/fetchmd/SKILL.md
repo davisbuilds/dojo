@@ -5,7 +5,7 @@ description: >
   Use when you need to ingest web content for summarization, RAG, research,
   or any AI workflow that requires readable text from URLs or HTML files.
 skill-type: workflow
-version: 1.0.0
+version: 1.0.1
 ---
 
 # fetchmd
@@ -115,5 +115,4 @@ fetchmd --raw https://example.com
 
 ## Sibling skills
 
-- `markdown-converter` — sister format-to-markdown tool. Use that one for *file* inputs (PDF, .docx, .pptx, .xlsx); use this skill for *web* inputs (URLs or HTML).
 - `deep-research` — orchestrates this skill at scale across many sources. If the task is broad research with citations, hand off there.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.1.1 - 2026-12-20
+
+- Remove routing cases for the retired markdown-converter skill.
+
 ## 3.1.0 - 2026-12-15
 
 - Compare release versions only for skills changed since the merge base, so a checkout that is only behind its base passes; fail explicitly when no merge base exists or a git query fails.

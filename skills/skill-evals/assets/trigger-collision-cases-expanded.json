@@ -199,35 +199,6 @@
       "expected": {
         "trigger": [
           "fetchmd"
-        ],
-        "avoid": [
-          "markdown-converter"
-        ]
-      }
-    },
-    {
-      "id": "markdown-converter-pdf",
-      "type": "implicit",
-      "prompt": "Convert this PDF document to markdown so I can analyze the text.",
-      "expected": {
-        "trigger": [
-          "markdown-converter"
-        ],
-        "avoid": [
-          "fetchmd"
-        ]
-      }
-    },
-    {
-      "id": "markdown-converter-docx",
-      "type": "implicit",
-      "prompt": "Convert this Word .docx file and this Excel spreadsheet to markdown.",
-      "expected": {
-        "trigger": [
-          "markdown-converter"
-        ],
-        "avoid": [
-          "fetchmd"
         ]
       }
     },

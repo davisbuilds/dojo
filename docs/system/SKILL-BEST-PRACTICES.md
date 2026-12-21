@@ -169,7 +169,6 @@ When two skills share domain vocabulary, the lexical scorer cannot distinguish t
 | Pair | Shared Terms | Resolution |
 |------|-------------|------------|
 | first-principles / brainstorming | approaches, trade-offs | Semantic (depth vs breadth) |
-| fetchmd / markdown-converter | markdown, convert | Accepted (different tool domains) |
 | skill-creator / template | workflow, steps, trigger | Semantic (guided vs scaffold) |
 
 For these pairs, explicit invocation (`$skill-name`) is recommended in production.

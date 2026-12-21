@@ -81,7 +81,6 @@ accessibility compliance.
 | Skill | Purpose |
 |-------|---------|
 | `obsidian` | Obsidian vault notes, Bases, and Canvas files, plus the Obsidian CLI for app-only answers |
-| `markdown-converter` | Convert file formats to Markdown |
 | `fetchmd` | Convert webpages or local HTML into clean Markdown for AI workflows |
 | `handoff` | Portable continuation snapshots for a fresh agent: intent, grounding, state, evidence, and next action |
 | `session-retro` | Preserve consequential learnings in existing canonical project docs without redundant approval or mandatory artifacts |

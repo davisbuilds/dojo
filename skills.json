@@ -81,7 +81,7 @@
       "name": "fetchmd",
       "description": "Fetch webpages or local HTML and convert to clean, token-efficient markdown. Use when you need to ingest web content for summarization, RAG, research, or any AI workflow that requires readable text from URLs or HTML files.\n",
       "path": "skills/fetchmd",
-      "version": "1.0.0"
+      "version": "1.0.1"
     },
     {
       "name": "find-skills",
@@ -131,12 +131,6 @@
       "description": "Design bounded agent tasks, recurring monitoring, and iterative experiments. Use when setting up unattended or overnight work, scheduling repeated agent runs, defining loop stopping and recovery behavior, or deciding whether a task benefits from repetition.",
       "path": "skills/loop-design",
       "version": "2.0.0"
-    },
-    {
-      "name": "markdown-converter",
-      "description": "Convert documents and files to Markdown using markitdown. Use when converting PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx, .xls), HTML, CSV, JSON, XML, images (with EXIF/OCR), audio (with transcription), ZIP archives, YouTube URLs, or EPubs to Markdown format for LLM processing or text analysis.",
-      "path": "skills/markdown-converter",
-      "version": "1.0.0"
     },
     {
       "name": "obsidian",
@@ -200,7 +194,7 @@
       "name": "skill-evals",
       "description": "Check skill packaging, release versions, and lexical routing fixtures, and choose evidence appropriate to a skill-quality claim. Use when validating a skill edit, investigating trigger collisions, or assessing what an evaluation establishes.",
       "path": "skills/skill-evals",
-      "version": "3.1.0"
+      "version": "3.1.1"
     },
     {
       "name": "skill-installer",
