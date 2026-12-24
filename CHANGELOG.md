@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.3](https://github.com/davisbuilds/dojo/compare/dojo-cli-v0.3.2...dojo-cli-v0.3.3) (2026-12-24)
+
+
+### Bug Fixes
+
+* **gen-skill-docs:** reject unbalanced INCLUDE markers ([3156818](https://github.com/davisbuilds/dojo/commit/3156818b9f26bfc58fcb89eb81b9f4181d49fd0b))
+* **gen-skill-docs:** reject unbalanced INCLUDE markers ([#179](https://github.com/davisbuilds/dojo/issues/179)) ([b3dd268](https://github.com/davisbuilds/dojo/commit/b3dd268642dd28548bfaafc7456ed0223405f183))
+
 ## [0.3.2](https://github.com/davisbuilds/dojo/compare/dojo-cli-v0.3.1...dojo-cli-v0.3.2) (2026-12-16)
 
 
