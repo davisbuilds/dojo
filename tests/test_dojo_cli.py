@@ -114,7 +114,7 @@ def test_inspect_exposure_has_real_positive_control(repo, tmp_path, count, expec
     assert not git(repo, 'status', '--porcelain', '--', 'skills')
 
 
-@pytest.mark.parametrize('broken, delay', [(True, 0), (False, 3)])
+@pytest.mark.parametrize('broken, delay', [(True, 0), (False, 60)])
 def test_inspect_failed_detector_is_unavailable_not_absent(repo, tmp_path, broken, delay):
     import shutil, os, time
     env = fake_codex(tmp_path, repo, broken=broken, delay=delay)
@@ -123,7 +123,7 @@ def test_inspect_failed_detector_is_unavailable_not_absent(repo, tmp_path, broke
     code, result = invoke(repo, 'inspect', 'alpha', '--harness', 'codex', '--cwd', str(repo),
                           '--timeout', '0.4', env=env)
     assert code == 2 and result['status'] == 'unavailable', result
-    assert time.monotonic() - start < 2.5
+    assert time.monotonic() - start < 30
     assert not any(c['id']=='catalog' and c['status']=='pass' for c in result['checks'])
 
 

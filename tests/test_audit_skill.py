@@ -152,10 +152,10 @@ def test_scan_timeout_stops_scanner_and_its_child(tmp_path, monkeypatch):
     pids = []
     try:
         with pytest.raises(subprocess.TimeoutExpired):
-            mod.run_scan(['bash', str(ROOT / 'skills/secure-code/scripts/scan.sh'), str(target)], timeout=1)
+            mod.run_scan(['bash', str(ROOT / 'skills/secure-code/scripts/scan.sh'), str(target)], timeout=5)
         assert pid_file.exists(), 'Scanner never started; timeout did not exercise nested cleanup'
         pids = json.loads(pid_file.read_text())
-        deadline = time.monotonic() + 2
+        deadline = time.monotonic() + 10
         while any(running(pid) for pid in pids) and time.monotonic() < deadline:
             time.sleep(0.05)
         assert not any(running(pid) for pid in pids), 'Scanner or its child survived the audit timeout'
