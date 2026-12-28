@@ -22,21 +22,41 @@ warnings=""
 # scanning it warned about patterns that merely mention a trap. An apostrophe in
 # double quotes or a heredoc is not a delimiter, and single-quote state resets
 # per line so a misread quote can hide at most the rest of its own line.
+# keep_esc leaves a dropped string's backslash-letter escapes in place, read as
+# the command receives them (in double quotes the shell halves a doubled
+# backslash): a regex check needs them, and keeping the whole pattern would let
+# its own | or ; end the command early.
 strip_quoted() {
-  printf '%s\n' "$command" | awk -v drop_dq="$1" '
+  printf '%s\n' "$command" | awk -v drop_dq="$1" -v keep_esc="$2" '
+function regex_char(ch) {
+  if (rb) { if (ch ~ /[A-Za-z]/) out = out "\\" ch; rb = 0 }
+  else if (ch == "\\") rb = 1
+}
 {
-  out = ""; sq = 0; esc = 0; n = length($0)
+  out = ""; sq = 0; esc = 0; rb = 0; n = length($0)
   for (i = 1; i <= n; i++) {
     c = substr($0, i, 1)
-    if (sq) { if (c == "\047") { sq = 0; out = out "\047\047" }; continue }
-    if (esc) { if (!(drop_dq && dq)) out = out c; esc = 0; continue }
+    if (sq) {
+      if (c == "\047") { sq = 0; rb = 0; out = out "\047\047" }
+      else if (keep_esc) regex_char(c)
+      continue
+    }
+    if (esc) {
+      if (!(drop_dq && dq)) out = out c
+      else if (keep_esc) { if (!index("\\$`\"", c)) regex_char("\\"); regex_char(c) }
+      esc = 0; continue
+    }
     if (c == "\\") { if (!(drop_dq && dq)) out = out c; esc = 1; continue }
-    if (c == "\"") { dq = !dq; out = out c; continue }
+    if (c == "\"") { dq = !dq; rb = 0; out = out c; continue }
     if (c == "$" && substr($0, i + 1, 1) == "(") {
-      depth++; outer[depth] = dq; parens[depth] = 1; dq = 0
+      depth++; outer[depth] = dq; parens[depth] = 1; dq = 0; rb = 0
       out = out "$("; i++; continue
     }
-    if (dq) { if (!drop_dq) out = out c; continue }
+    if (dq) {
+      if (!drop_dq) out = out c
+      else if (keep_esc) regex_char(c)
+      continue
+    }
     if (c == "\047") { sq = 1; continue }
     if (depth && c == "(") parens[depth]++
     if (depth && c == ")" && --parens[depth] == 0) { dq = outer[depth]; depth-- }
@@ -97,6 +117,18 @@ fi
 
 if [[ "$command" =~ (^|[[:space:]\;])(path|cdpath|fpath|manpath)= ]]; then
   add_warning "In zsh, 'path' (and cdpath/fpath/manpath) is tied to PATH. Assigning it masks command lookup for the rest of the shell. Use a task-specific name."
+fi
+
+# WHY: macOS only. Checked there on Apple and Homebrew git: basic regexes and -P
+# take these escapes and -E does not. Other platforms link other regex
+# libraries, so the warning stays quiet where it was not checked.
+if [[ "$OSTYPE" == darwin* && "$command" == *git*grep*\\* ]]; then
+  escapes=$(strip_quoted 1 1) || escapes=""
+  segment='[^|;&'$'\n'']*'
+  git_grep_class_re='(^|[[:space:]|;&(])git[[:space:]]('"$segment"'[[:space:]])?grep[[:space:]]('"$segment"'[[:space:]])?(-[A-Za-z]*E[A-Za-z]*|--extended-regexp)[[:space:]]'"$segment"'\\[sSwWdDbB]'
+  if [[ "$escapes" =~ $git_grep_class_re ]]; then
+    add_warning "On macOS, git grep -E does not know \\s, \\w, \\d or \\b: it accepts the pattern and matches nothing, and inside an alternation only that branch goes missing, so the output still looks complete. Use POSIX classes ([[:space:]], [[:alnum:]_], [[:digit:]]) and -w for whole words, or replace -E with -P."
+  fi
 fi
 
 [[ -n "$warnings" ]] || exit 0

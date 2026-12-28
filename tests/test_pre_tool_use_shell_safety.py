@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -11,12 +12,18 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 HOOK = REPO_ROOT / "hooks" / "pre-tool-use-shell-safety.sh"
 
 
-def run(command: str | None, tool_name: str = "Bash", raw: str | None = None):
+def run(
+    command: str | None,
+    tool_name: str = "Bash",
+    raw: str | None = None,
+    ostype: str | None = None,
+):
     payload = raw if raw is not None else json.dumps(
         {"tool_name": tool_name, "tool_input": {"command": command}}
     )
+    env = None if ostype is None else {**os.environ, "OSTYPE": ostype}
     proc = subprocess.run(
-        ["bash", str(HOOK)], input=payload, capture_output=True, text=True
+        ["bash", str(HOOK)], input=payload, capture_output=True, text=True, env=env
     )
     return proc
 
@@ -34,6 +41,7 @@ def warnings_of(proc) -> str:
         "for f in $FILES; do echo $f; done",
         "rg -rn pattern",
         "path=/tmp/x",
+        "git grep -nE 'import\\s+json'",
         "echo hello",
     ],
 )
@@ -250,3 +258,41 @@ def test_warns_on_include_glob_in_command_substitution_inside_double_quotes() ->
 
 def test_single_quotes_inside_command_substitution_are_still_stripped() -> None:
     assert warnings_of(run("echo \"$(grep -c 'rg -rn' notes.md)\"")) == ""
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        r"git grep -nE 'import\s+json' -- '*.py'",
+        r'git grep -n -E "DEFAULT_MODEL\s*=" $rev -- src',
+        r"git grep -nE 'mypy|pyright|\bty\b' -- pyproject.toml",
+        r'git -C $repo grep -n -i -E "fn add\b|fn exposure" "$rev" -- src',
+        r"git grep --extended-regexp -n 'key\d+' | head",
+        r"cd repo && git grep -c -E '^\w+ =' HEAD",
+        r'git grep -nE "import\\s+json"',
+    ],
+)
+def test_warns_on_class_escape_in_git_grep_extended_regex(command: str) -> None:
+    assert "git grep -E" in warnings_of(run(command, ostype="darwin24"))
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git grep -nE 'import[[:space:]]+json'",
+        r"git grep -n 'import\s+json'",
+        r"git grep -nP 'import\s+json'",
+        r"git grep -nE 'a|b' | sed -E 's/\s+$//'",
+        r"""rg -n 'git grep -E "a\sb"' docs""",
+        r"git grep -nE 'C:\\src'",
+        r'git grep -nE "C:\\\\src"',
+        r"grep -nE 'import\s+json' setup.py",
+    ],
+)
+def test_does_not_warn_on_supported_git_grep_patterns(command: str) -> None:
+    assert warnings_of(run(command, ostype="darwin24")) == ""
+
+
+def test_git_grep_class_escape_is_quiet_off_macos() -> None:
+    command = r"git grep -nE 'import\s+json'"
+    assert warnings_of(run(command, ostype="linux-gnu")) == ""
