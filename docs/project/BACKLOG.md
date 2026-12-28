@@ -235,3 +235,30 @@ Fix simple, quick, or blocking issues inline when within the active task's scope
   over an unreadable store, ignore unknown fields, and write atomically, keeping
   exit codes 0-4 and `hooks/` unchanged. A new exit code for crashes would need a
   hook change and a maintainer decision.
+
+### Shell-safety hook: unmatched-glob aborts after `nonomatch`
+
+- **What**: zsh skips a whole command when an unquoted glob in it matches
+  nothing. Warnings for three more forms of that were built and measured on
+  2026-12-28 and not shipped: a guessed-name glob with stderr sent to
+  `/dev/null`, an unquoted glob after `git grep|log|diff ... --`, and an
+  unquoted `?key=` query string. The maintainer chose to remove the abort
+  itself: `setopt nonomatch` in the zsh startup file that agent shells read
+  passes an unmatched pattern to the command as text, as bash does. Wherever
+  agent shells set that option the existing `--include`/`--exclude` warning is
+  redundant too, so retiring it is an open maintainer decision.
+- **Why or evidence**: 39,218 Bash calls from two machines, 2026-12-01 to
+  2026-12-28: 309 skipped, not counting the `--include`/`--exclude` form. By
+  form: path glob with stderr to `/dev/null` 198, with stderr kept 19, with
+  `2>&1` 16; `rm -f` glob 19; git pathspec after `--` 16; `for` word list 15;
+  heredoc body fed to a shell 9; quoted string run by another shell 8; URL with
+  `?key=` 7; not located 2. Replayed over the same calls, the three warnings
+  fired on 414 and zsh had skipped 166 of those. Two cases the option may not
+  reach, both **unmeasured**: the 17 skips inside a second shell, which gets
+  the option only if it reads the same startup file; and an unquoted pathspec
+  glob that does match working-tree files, which the shell still expands before
+  git sees it (51 of the 67 calls with that form ran).
+- **Revisit when**: about a month after 2026-12-28. Measure the skip rate
+  again. If it is near zero, decide whether to retire the
+  `--include`/`--exclude` warning; if a form still aborts, the counts above say
+  which warning would reach it.
