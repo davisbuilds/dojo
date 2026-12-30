@@ -52,7 +52,8 @@ files, and release commands. Skills are versioned individually: record consumer
 changes and compatibility implications in the affected skill's changelog and
 follow its version-bump checks. The root
 [CHANGELOG](CHANGELOG.md) covers CLI/tooling releases only and is generated through
-Release Please; contributors do not need to edit it manually. Use `docs(<skill>)`
+Release Please from the PR's Release note section; contributors do not need to edit it
+manually. Use `docs(<skill>)`
 for instruction-only changes, with compatibility recorded in the skill's own
 version/changelog. Reserve `feat`, `fix`, and breaking markers for tooling changes,
 including shared skill scripts. PR titles and bodies follow the same distinction.

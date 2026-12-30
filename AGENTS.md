@@ -39,7 +39,7 @@ Context economy, degrees of freedom, and trigger quality are owned by
 
 ## Git
 
-[GIT_HISTORY_POLICY.md](docs/project/GIT_HISTORY_POLICY.md) owns merge settings: merge commits by default, rebase allowed, squash disabled, branches deleted on merge. `main` requires the `check` and `Validate Strict Skill Set` checks; branches need not be up to date. Commit subjects and PR titles/bodies are Conventional Commits that Release Please parses ([release contract](docs/system/OPERATIONS.md#cli-and-tooling-releases)); use `docs(<skill>): ...` for skill instruction changes. Merging an ordinary PR updates the open Release Please PR; merging that release PR tags and publishes a CLI/tooling release.
+[GIT_HISTORY_POLICY.md](docs/project/GIT_HISTORY_POLICY.md) owns merge settings: merge commits by default, rebase allowed, squash disabled, branches deleted on merge. `main` requires the `check` and `Validate Strict Skill Set` checks; branches need not be up to date. Commit subjects and PR titles/bodies are Conventional Commits that Release Please parses ([release contract](docs/system/OPERATIONS.md#cli-and-tooling-releases)); use `docs(<skill>): ...` for skill instruction changes. For `feat`, `fix`, `perf`, `revert` or breaking commits, write the PR's `## Release note` section for users; it is published as the changelog entry. Merging an ordinary PR updates the open Release Please PR; merging that release PR tags and publishes a CLI/tooling release.
 
 ## Working Agreement
 

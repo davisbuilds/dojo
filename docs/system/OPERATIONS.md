@@ -292,8 +292,23 @@ Retained Conventional Commits express tooling compatibility: `fix`, `perf`, and
 `revert` request a patch; `feat` requests a minor; `!` or `BREAKING CHANGE:` requests
 a breaking release. Before 1.0, breaking changes bump the minor too; 1.0 is a
 separate deliberate decision. Other types stay out of generated notes unless
-marked breaking. Review generated changelog entries and the release PR body for
-consumer meaning and migration instructions before merging the release PR.
+marked breaking. Review the changelog entries and the release PR body for consumer
+meaning and migration instructions before merging the release PR.
+
+Release notes come from the `## Release note` section of each merged pull request,
+not from commit subjects. After Release Please updates its PR, a job with read-only
+permissions builds the notes with `scripts/release_notes.py`. A second job, which runs
+no repository code, saves them to `CHANGELOG.md` and the release PR body. A change with
+no usable note is published as its commit subject and listed above the published notes
+for review.
+
+Every `main` push rebuilds the notes, so do not edit them in the release PR. Edit the
+source pull request's section and rerun the latest Release Please run. The `Release
+note` check on each PR requires a section that fits its commits and title, because the
+merge commit carries the title to Release Please. Try it locally with
+`python3 scripts/release_notes.py check --title TITLE --body-file FILE origin/main`.
+The script and its test, `python3 scripts/test_release_notes.py`, are shared unchanged
+with other repositories, so change every copy together.
 
 Use `docs(<skill>): ...` for skill instruction changes, even when the skill's
 own version requires a major bump. Reserve breaking trailers for tooling; record
@@ -325,8 +340,8 @@ release PR merge and creation of its matching tag.
 The [release workflow](../../.github/workflows/release-please.yml) runs after a
 successful same-repository main-push **Skill Contract Strict Set** workflow. CI
 runs on every PR/main push so path filters cannot strand a release. The writer
-checks that main still matches the tested SHA, serializes release mutations, and
-executes no checked-out code or CI artifacts. This preflight is not a lock against
+checks that main still matches the tested SHA and serializes release mutations. Its
+jobs that hold the App token execute no checked-out code or CI artifacts. This preflight is not a lock against
 later pushes. Merging a release PR authorizes its tag and GitHub Release after CI;
 it does not publish to PyPI or install anything on a workstation.
 
