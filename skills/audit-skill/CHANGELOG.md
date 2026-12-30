@@ -1,3 +1,5 @@
+# Changelog
+
 ## 2.0.0 - 2026-10-03
 
 - Terminate the scanner process group on audit timeout or interruption, including nested workers; add a real-process regression for the orphaned-scanner failure.
@@ -14,8 +16,6 @@
 ## 1.0.3 - 2026-08-01
 
 - Condense the internal audit-phase list in the description to its scope and output; triggers unchanged.
-
-# Changelog
 
 ## 1.0.2 - 2026-07-31
 

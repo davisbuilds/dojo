@@ -1,3 +1,5 @@
+# Changelog
+
 ## 2.2.1 - 2026-12-10
 
 - Keep skill-installer concrete in Claude Code and respect its exclusive placement during promotion, mirroring, alias migration, and relinking.

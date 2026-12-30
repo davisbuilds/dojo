@@ -1,3 +1,5 @@
+# Changelog
+
 ## 4.0.0 - 2026-10-05
 
 - Replace the mandatory stage pipeline with independent entry points for shaping a research inquiry and assessing returned reports. Preserve user involvement and the portable prompt as a primary deliverable.

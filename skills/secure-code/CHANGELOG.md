@@ -1,3 +1,5 @@
+# Changelog
+
 ## 2.0.0 - 2026-10-03
 
 - Replace scanner-oracle and same-file trifecta verdicts with scoped security investigation and agent authority tracing.
@@ -8,8 +10,6 @@
 ## 1.0.2 - 2026-08-14
 
 - Anchor runnable script commands and their bundled-resource operands (`--config <skill-dir>/rules/`) to <skill-dir> so they resolve outside a dojo checkout
-
-# Changelog
 
 ## 1.0.1 - 2026-07-31
 

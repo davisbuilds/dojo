@@ -1,3 +1,5 @@
+# Changelog
+
 ## 4.0.0 - 2026-12-10
 
 - Require a fresh independent review after drafting routine or high-risk artifacts, reviewer verification of substantive fixes, and a fresh review after material changes; trivial editorial updates do not restart review.
