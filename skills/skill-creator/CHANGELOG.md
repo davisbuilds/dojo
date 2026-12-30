@@ -1,3 +1,5 @@
+# Changelog
+
 ## 3.0.0 - 2026-10-06
 
 - Replace the generic tutorial with a standalone authoring guide combining portable tools, scoped design decisions, and optional behavioral comparison guidance.

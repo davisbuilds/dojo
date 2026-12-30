@@ -1,3 +1,5 @@
+# Changelog
+
 ## 3.0.1 - 2026-11-23
 
 - Point CLI interface design tasks to the renamed cli-design skill.

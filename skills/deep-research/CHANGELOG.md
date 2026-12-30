@@ -1,3 +1,5 @@
+# Changelog
+
 ## 3.0.0 - 2026-10-05
 
 - Center direct research on the question, consequential uncertainty, claim-level evidence, and useful implications; remove mandatory search quotas, filtering, packet schemas, and self-reports.

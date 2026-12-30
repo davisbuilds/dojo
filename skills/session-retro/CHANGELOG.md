@@ -1,3 +1,5 @@
+# Changelog
+
 ## 2.0.1 - 2026-10-02
 
 - Keep shipped behavior out of Roadmap; route selected direction and consumer release history to their owning documents.
@@ -9,8 +11,6 @@
 ## 1.0.3 - 2026-08-01
 
 - Trim the internal learning-routing mechanic from the description; the do-not-create-new-files boundary and triggers are unchanged.
-
-# Changelog
 
 ## 1.0.2 - 2026-07-31
 

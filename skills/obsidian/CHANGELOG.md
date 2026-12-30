@@ -1,3 +1,5 @@
+# Changelog
+
 ## 1.0.2 - 2026-11-23
 
 - Use cli-design in routing examples that exclude the CLI design skill.

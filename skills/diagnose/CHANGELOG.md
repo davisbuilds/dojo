@@ -1,3 +1,5 @@
+# Changelog
+
 ## 2.0.1 - 2026-10-25
 
 - Include the upstream MIT notice with standalone bundles; keep narrative credits in the repository README.
@@ -13,8 +15,6 @@
 ## 1.0.3 - 2026-08-01
 
 - Trim the internal debugging-loop step list from the description; routing signal (triggers, sibling hand-offs) unchanged.
-
-# Changelog
 
 ## 1.0.2 - 2026-07-31
 
