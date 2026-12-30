@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.3](https://github.com/davisbuilds/dojo/compare/dojo-cli-v0.3.2...dojo-cli-v0.3.3) (2026-12-30)
+
+### Bug Fixes
+
+- The skill document generator stops with an error that names the line when an `INCLUDE`
+  marker is unbalanced. It could delete or duplicate text and still report
+  success. ([#179](https://github.com/davisbuilds/dojo/pull/179))
+- On macOS, the shell safety hook warns when a `git grep -E` pattern uses `\s`, `\w`, `\d`
+  or `\b`, which match nothing there. It never blocks the command. ([#186](https://github.com/davisbuilds/dojo/pull/186))
+
 ## [0.3.2](https://github.com/davisbuilds/dojo/compare/dojo-cli-v0.3.1...dojo-cli-v0.3.2) (2026-12-16)
 
 
