@@ -48,6 +48,7 @@ run "AI-slop prose scan" py scripts/slop_scan.py
 run "Comment ratchet" py scripts/check_comments.py
 if [ "$fast" -eq 0 ]; then
   run "Regression tests" py -m pytest tests/ -q
+  run "Release note script" py scripts/test_release_notes.py
 fi
 
 if [ "${#failed[@]}" -ne 0 ]; then

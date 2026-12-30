@@ -304,10 +304,11 @@ for review.
 
 Every `main` push rebuilds the notes, so do not edit them in the release PR. Edit the
 source pull request's section and rerun the latest Release Please run. The `Release
-note` check on each PR requires a section that fits its commits. Try it locally with
-`python3 scripts/release_notes.py check --body-file FILE origin/main`. The script and
-its test, `python3 scripts/test_release_notes.py`, are shared unchanged with other
-repositories, so change every copy together.
+note` check on each PR requires a section that fits its commits and title, because the
+merge commit carries the title to Release Please. Try it locally with
+`python3 scripts/release_notes.py check --title TITLE --body-file FILE origin/main`.
+The script and its test, `python3 scripts/test_release_notes.py`, are shared unchanged
+with other repositories, so change every copy together.
 
 Use `docs(<skill>): ...` for skill instruction changes, even when the skill's
 own version requires a major bump. Reserve breaking trailers for tooling; record
