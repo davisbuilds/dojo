@@ -91,7 +91,9 @@ when it is too slow for the work it guards:
   and browser context, on a build that later edits cannot change. Split the longest
   parts and start them first. Run timing-sensitive checks alone, last; retry one
   only when the machine was measurably busy, and print that it was retried.
-- **Stop repeating work.** Make a costly setup once and copy it. Wait for a state
+- **Stop repeating work.** Make a costly setup once and copy it. Count how often it
+  really runs: in parallel mode a test runner may repeat a file's setup hooks for
+  every batch or worker, as Playwright does with `beforeAll`. Wait for a state
   instead of a fixed time. Headless Chromium draws WebGL in software by default,
   which can take several cores; on macOS `--use-angle=metal --enable-gpu` uses the
   graphics chip. Confirm the renderer the page reports.
@@ -101,7 +103,8 @@ when it is too slow for the work it guards:
 
 Then show that speed cost no coverage: compare the cases and configurations that
 ran before and after, confirm that the old and new runs both catch a few planted
-faults, and pass several full runs in a row. Treat a new intermittent failure as a
+faults, and pass several full runs in a row. When the old run is long, repeat only
+the parts of it that should catch each fault. Treat a new intermittent failure as a
 finding, because running side by side exposes real races. Report both times from
 the same machine.
 
