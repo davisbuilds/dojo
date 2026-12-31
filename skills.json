@@ -235,9 +235,9 @@
     },
     {
       "name": "verification-tooling",
-      "description": "Build and maintain repeatable repository verification tooling. Use when a project lacks a usable verification environment, important consumer paths cannot be exercised, setup or fixtures have drifted, or verification scripts and runbooks need repair or an audit.",
+      "description": "Build and maintain repeatable repository verification tooling. Use when a project lacks a usable verification environment, important consumer paths cannot be exercised, setup or fixtures have drifted, a full verification run is too slow, or verification scripts and runbooks need repair or an audit.",
       "path": "skills/verification-tooling",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "license": "MIT; see LICENSE.txt"
     },
     {

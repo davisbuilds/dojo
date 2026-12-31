@@ -14,6 +14,12 @@
       "expected": {"trigger": ["verification-tooling"]}
     },
     {
+      "id": "slow-full-run",
+      "type": "implicit",
+      "prompt": "Our full verification run takes an hour because every browser check runs one after another. Make the verification scripts faster without losing coverage.",
+      "expected": {"trigger": ["verification-tooling"], "avoid": ["verify-before-complete"]}
+    },
+    {
       "id": "test-design",
       "type": "implicit",
       "prompt": "Design a test strategy for the parser, choosing behavior-based assertions and real dependencies over mocks.",
