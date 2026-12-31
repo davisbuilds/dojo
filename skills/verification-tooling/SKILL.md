@@ -1,9 +1,9 @@
 ---
 name: verification-tooling
-description: Build and maintain repeatable repository verification tooling. Use when a project lacks a usable verification environment, important consumer paths cannot be exercised, setup or fixtures have drifted, or verification scripts and runbooks need repair or an audit.
+description: Build and maintain repeatable repository verification tooling. Use when a project lacks a usable verification environment, important consumer paths cannot be exercised, setup or fixtures have drifted, a full verification run is too slow, or verification scripts and runbooks need repair or an audit.
 skill-type: workflow
 license: MIT; see LICENSE.txt
-version: 1.0.0
+version: 1.1.0
 ---
 
 # Verification Tooling
@@ -78,6 +78,32 @@ copying their mechanics. Grow coverage with the task instead of requiring a
 complete feature census. Use `references/verification-map.md` if an example
 would help. A project-local skill is optional; an existing testing reference and
 runnable scripts may already provide the right interface.
+
+## Keep the full run fast
+
+A slow full run gets skipped. Have it print its total time and slowest parts, and
+when it is too slow for the work it guards:
+
+- **Measure first.** Time the old run and each part, wall and CPU. Parts that mostly
+  wait can outnumber the cores; count one that keeps several cores busy as several,
+  and leave the machine spare capacity.
+- **Separate, then run side by side.** Give each part its own port, data, profile
+  and browser context, on a build that later edits cannot change. Split the longest
+  parts and start them first. Run timing-sensitive checks alone, last; retry one
+  only when the machine was measurably busy, and print that it was retried.
+- **Stop repeating work.** Make a costly setup once and copy it. Wait for a state
+  instead of a fixed time. Headless Chromium draws WebGL in software by default,
+  which can take several cores; on macOS `--use-angle=metal --enable-gpu` uses the
+  graphics chip. Confirm the renderer the page reports.
+- **Add a quick run only if everyday changes still need one.** Select checks by the
+  files they depend on, run everything when the selection is uncertain and before
+  a release, and let a failure cancel any remembered pass.
+
+Then show that speed cost no coverage: compare the cases and configurations that
+ran before and after, confirm that the old and new runs both catch a few planted
+faults, and pass several full runs in a row. Treat a new intermittent failure as a
+finding, because running side by side exposes real races. Report both times from
+the same machine.
 
 ## Prove and maintain the machinery
 
